@@ -29,12 +29,24 @@ export type Author = {
   is_corresponding?: boolean;
 };
 
+export type FlowNode =
+  | { id: string; type: "start" | "end"; label: string }
+  | { id: string; type: "process";       label: string }
+  | { id: string; type: "subflow";       label: string; expansion: FlowNode[] }
+  | { id: string; type: "decision";      label: string; branches: { label: string; to: string; loop?: boolean }[] };
+
+export type FlowDiagram = {
+  title?: string;
+  nodes: FlowNode[];   // ordered top→bottom; decision nodes use branches to redirect
+};
+
 export type PaperSection = {
   title: string;
   body?: string;
   items?: string[];
   equations?: { label: string; expression: string }[];
   highlights?: { label: string; value: string; unit?: string }[];
+  flow?: FlowDiagram;
   source?: string;     // e.g. citation note "H. Ding et al."
 };
 
@@ -419,6 +431,26 @@ export const papers: Paper[] = [
         title: "Methodology",
         body:
           "A four-zone moving-grate model is built up from first principles. Mass and energy balances are written for each zone; chemical kinetics describe drying, devolatilization, char combustion, and gas-phase reactions. The MIMO dynamic system is integrated in MATLAB/Simulink. Latin Hypercube Sampling drives parametric sweeps over the operating envelope to generate the simulation dataset used for validation and UQ.",
+        flow: {
+          nodes: [
+            { id: "start",   type: "start",    label: "Start" },
+            { id: "physico", type: "subflow",  label: "Construction of physicochemical model",
+              expansion: [
+                { id: "ss",  type: "start",   label: "Start" },
+                { id: "mb",  type: "process", label: "Material Balance Construction" },
+                { id: "eb",  type: "process", label: "Energy Balance Construction" },
+                { id: "ef",  type: "process", label: "Efficiency Equation Construction" },
+                { id: "se",  type: "end",     label: "End" },
+              ] },
+            { id: "model",   type: "process",  label: "Model Construction" },
+            { id: "val",     type: "decision", label: "Validation",
+              branches: [
+                { label: "No",  to: "model", loop: true },
+                { label: "Yes", to: "end" },
+              ] },
+            { id: "end",     type: "end",      label: "End" },
+          ],
+        },
         equations: [
           { label: "Material balance",  expression: "ΣṁIN = ΣṁOUT + dM/dt    (per zone, per species)" },
           { label: "Energy balance — input heat",  expression: "Qin  = ṁfuel·LHV + ṁair·hair + Qrad,wall" },
