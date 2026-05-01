@@ -98,7 +98,7 @@ export const users: User[] = [
   { id: "u3",  full_name: "Arkom Palamanit",       email: "arkom@psu.ac.th",   university_code: "PSU",   role: "pi",         avatar_color: "#f59e0b" },
   { id: "u4",  full_name: "Piyabutr Wanichpongpan",email: "piya@kmutt.ac.th",  university_code: "KMUTT", role: "pi",         avatar_color: "#a855f7" },
   { id: "u5",  full_name: "Montri Wiboonrat",  email: "montri@kmitl.ac.th",university_code: "KMITL", role: "pi",         avatar_color: "#ec4899" },
-  { id: "u8",  full_name: "Krishnathas Piruthvi", email: "krishnathas@lawi.org", university_code: "LAWI", affiliations: ["CO2"], role: "pi", avatar_color: "#06b6d4" },
+  { id: "u8",  full_name: "Krishnathas Piruthvi", email: "krishnathas@lawi.org", university_code: "LAWI", affiliations: ["CO2"], role: "researcher", avatar_color: "#06b6d4" },
 ];
 
 const project_ids = {
@@ -534,7 +534,7 @@ export const programmes: Programme[] = [
   { id: "prj-biofuels",    name: "Biofuels & Biogas",            lead_id: "u4", lead_university: "KMUTT", description: "SAF from plastic pyrolysis, biogas from leachate and MSW",                  color: "#f59e0b" },
   { id: "prj-biomass-psu", name: "PSU Biomass Programme",        lead_id: "u3", lead_university: "PSU",   description: "Activated carbon, biochar, and lime sorbents from southern biomass",         color: "#a855f7" },
   { id: "prj-data-center", name: "Tropical Data Center Energy",  lead_id: "u5", lead_university: "KMITL", description: "Cooling strategies + SMR feasibility for hyperscale tropical data centers",  color: "#ec4899" },
-  { id: "prj-co2",         name: "CO2 Capture & Utilization",     lead_id: "u8", lead_university: "LAWI",  description: "Carbon capture, mineralization, and CO2-to-fuels pathways for industrial decarbonization",  color: "#06b6d4" },
+  { id: "prj-co2",         name: "CO2 Capture & Utilization",     lead_id: "me", lead_university: "LAWI",  description: "Carbon capture, mineralization, and CO2-to-fuels pathways for industrial decarbonization",  color: "#06b6d4" },
 ];
 
 export const programmeById = (id: string) => programmes.find((p) => p.id === id);

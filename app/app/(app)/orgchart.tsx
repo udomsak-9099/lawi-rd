@@ -148,16 +148,16 @@ function ProgrammeNode({
         <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={20} color={theme.colors.textMuted} />
       </Pressable>
 
-      {/* Lead PI */}
+      {/* Programme lead */}
       {lead && (
         <View style={s.leadRow}>
           <View style={s.leadConnector} />
           <Avatar name={lead.full_name} color={lead.avatar_color} size={36} />
           <View style={{ flex: 1 }}>
             <Text style={s.leadName}>{lead.full_name}</Text>
-            <Text style={s.leadRole}>Programme Lead · {universityByCode(programme.lead_university)?.name}</Text>
+            <Text style={s.leadRole}>Programme Lead · {universityByCode(programme.lead_university)?.name ?? programme.lead_university}</Text>
           </View>
-          <Badge text="PI" tone="primary" />
+          <Badge text={lead.role.toUpperCase()} tone="primary" />
         </View>
       )}
 
