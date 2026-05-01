@@ -1,0 +1,45 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Node / Expo
+app/node_modules
+app/.expo
+app/dist
+app/web-build
+app/.expo-shared
+*.log
+npm-debug.log*
+
+# TypeScript
+*.tsbuildinfo
+
+# Env
+.env
+.env.local
+.env.*.local
+app/.env*
+
+# Supabase
+supabase/.branches
+supabase/.temp
+supabase/.env
+
+# Python
+scripts/.venv
+scripts/__pycache__
+scripts/*.egg-info
+scripts/.uv
+
+# Auto-generated migrations from bootstrap
+db/migrations/0099_seed_papers.sql
+
+# IDE
+.idea
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Build artefacts
+infra/matlab-worker/build
+sync-agent/src-tauri/target

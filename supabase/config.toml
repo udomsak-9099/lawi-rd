@@ -1,0 +1,98 @@
+# Supabase project config — `supabase init` style
+# Project ref is set via `supabase link --project-ref <ref>` (kept out of source control).
+
+project_id = "lawi-rd"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 15
+
+[studio]
+enabled = true
+port = 54323
+
+[auth]
+enabled = true
+site_url = "http://localhost:8081"
+additional_redirect_urls = ["https://lawi-rd.vercel.app"]
+jwt_expiry = 3600
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = true
+
+[auth.external.google]
+enabled = true
+client_id  = "env(SUPABASE_AUTH_GOOGLE_CLIENT_ID)"
+secret     = "env(SUPABASE_AUTH_GOOGLE_SECRET)"
+redirect_uri = "https://<your-project>.supabase.co/auth/v1/callback"
+
+[auth.external.github]
+enabled = true
+client_id = "env(SUPABASE_AUTH_GITHUB_CLIENT_ID)"
+secret    = "env(SUPABASE_AUTH_GITHUB_SECRET)"
+
+[storage]
+enabled = true
+file_size_limit = "200MiB"
+
+[storage.buckets.papers]
+public = false
+file_size_limit = "200MiB"
+allowed_mime_types = [
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/pdf",
+  "application/octet-stream",
+  "text/plain",
+  "image/png",
+  "image/jpeg",
+  "image/svg+xml",
+  "application/postscript"
+]
+
+[storage.buckets.matlab]
+public = false
+file_size_limit = "500MiB"
+
+[storage.buckets.refs]
+public = false
+file_size_limit = "100MiB"
+
+[storage.buckets.figures]
+public = false
+file_size_limit = "100MiB"
+
+[edge_runtime]
+enabled = true
+policy = "oneshot"
+
+[functions.zotero-sync]
+verify_jwt = true
+
+[functions.mendeley-sync]
+verify_jwt = true
+
+[functions.matlab-submit]
+verify_jwt = true
+
+[functions.wopi]
+verify_jwt = false   # OnlyOffice supplies its own JWT
+
+[functions.github-webhook]
+verify_jwt = false   # GitHub HMAC instead
+
+[functions.crossref-enrich]
+verify_jwt = true
+
+[functions.scurve-export]
+verify_jwt = true

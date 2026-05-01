@@ -1,0 +1,6 @@
+[project]
+name = "lawi-rd-scripts"
+version = "0.1.0"
+description = "Bootstrap + maintenance scripts for LAWI R&D"
+requires-python = ">=3.11"
+dependencies = []
