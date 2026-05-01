@@ -4,7 +4,7 @@
 
 export type University = { id: string; code: string; name: string; country: string };
 export type Publisher  = { id: string; code: string; name: string };
-export type User       = { id: string; full_name: string; email: string; university_code: string; secondary_affiliation?: string; role: string; avatar_color: string };
+export type User       = { id: string; full_name: string; email: string; university_code: string; affiliations?: string[]; role: string; avatar_color: string };
 export type Paper      = {
   id: string; code: string; title: string; lead_university: string;
   publisher_code: "elsevier" | "springer" | "mdpi" | "wiley";
@@ -92,13 +92,13 @@ export const publishers: Publisher[] = [
 ];
 
 export const users: User[] = [
-  { id: "me",  full_name: "Udomsak Kaewsiri",      email: "udomsak@lawi.org", university_code: "UTCC",  secondary_affiliation: "LAWI", role: "eic",        avatar_color: "#0a84ff" },
+  { id: "me",  full_name: "Udomsak Kaewsiri",      email: "udomsak@lawi.org", university_code: "UTCC",  affiliations: ["LAWI", "CO2", "KKG"], role: "eic",        avatar_color: "#0a84ff" },
   { id: "u1",  full_name: "Poo Balan Ganesan",     email: "poo@um.edu.my",     university_code: "UM",    role: "pi",         avatar_color: "#ef4444" },
   { id: "u2",  full_name: "Tanakorn Wongwuttanasatian", email: "tanakorn@kku.ac.th", university_code: "KKU", role: "pi",   avatar_color: "#22c55e" },
   { id: "u3",  full_name: "Arkom Palamanit",       email: "arkom@psu.ac.th",   university_code: "PSU",   role: "pi",         avatar_color: "#f59e0b" },
   { id: "u4",  full_name: "Piyabutr Wanichpongpan",email: "piya@kmutt.ac.th",  university_code: "KMUTT", role: "pi",         avatar_color: "#a855f7" },
   { id: "u5",  full_name: "Montri Wiboonrat",  email: "montri@kmitl.ac.th",university_code: "KMITL", role: "pi",         avatar_color: "#ec4899" },
-  { id: "u8",  full_name: "Krishnathas Piruthvi", email: "krishnathas@lawi.org", university_code: "LAWI", secondary_affiliation: "CO2", role: "pi", avatar_color: "#06b6d4" },
+  { id: "u8",  full_name: "Krishnathas Piruthvi", email: "krishnathas@lawi.org", university_code: "LAWI", affiliations: ["CO2"], role: "pi", avatar_color: "#06b6d4" },
 ];
 
 const project_ids = {

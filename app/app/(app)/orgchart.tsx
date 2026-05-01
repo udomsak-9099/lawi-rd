@@ -79,10 +79,10 @@ function TreeView({ me, programmes, papers, books }: ChartProps) {
             <View style={{ flex: 1 }}>
               <Text style={s.eicName}>{me.full_name}</Text>
               <Text style={s.eicRole}>{isEic(me) ? "Editor-in-Chief · LAWI R&D" : `${me.role} · ${me.university_code}`}</Text>
-              <View style={{ flexDirection: "row", gap: 4, marginTop: 4 }}>
+              <View style={{ flexDirection: "row", gap: 4, marginTop: 4, flexWrap: "wrap" }}>
                 <Badge text={me.role.toUpperCase()} tone="primary" />
                 <Badge text={me.university_code} />
-                {me.secondary_affiliation && <Badge text={me.secondary_affiliation} tone="primary" />}
+                {me.affiliations?.map((a) => <Badge key={a} text={a} tone="primary" />)}
               </View>
             </View>
           </View>

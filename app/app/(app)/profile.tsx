@@ -30,8 +30,8 @@ export default function ProfileScreen() {
             <Text style={s.email}>{me.email}</Text>
             <View style={{ flexDirection: "row", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
               <Badge text={me.role.toUpperCase()} tone="primary" />
-              <Badge text={universityByCode(me.university_code)?.code ?? "—"} />
-              {me.secondary_affiliation && <Badge text={me.secondary_affiliation} tone="primary" />}
+              <Badge text={universityByCode(me.university_code)?.code ?? me.university_code} />
+              {me.affiliations?.map((a) => <Badge key={a} text={a} tone="primary" />)}
             </View>
           </View>
         </View>
