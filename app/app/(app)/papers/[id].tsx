@@ -6,7 +6,8 @@ import {
   paperById, authorsOfPaper, paperAuthorsWithRoles, projectRoleLabel,
   docsForPaper, commentsForPaper, userById,
   tasksForProject, universityByCode, publisherByCode,
-  type DocumentItem, type PaperSection, type Paper,
+  referencesOfPaper, formatVancouverAuthors,
+  type DocumentItem, type PaperSection, type Paper, type BibItem,
 } from "@/lib/mock";
 import { useCurrentUser, canSeePaper } from "@/lib/session";
 import { Avatar, Badge, Button, Card, ProgressBar, SectionHeader, StatRow } from "@/components/ui";
@@ -40,6 +41,7 @@ export default function PaperDetail() {
   const docs = docsForPaper(paper.id);
   const comm = commentsForPaper(paper.id);
   const tasks = tasksForProject(paper.project_id);
+  const refs = referencesOfPaper(paper.id);
   const overall = tasks.length === 0 ? 0 :
     tasks.reduce((sum, t) => sum + t.percent_complete * t.weight, 0) /
     tasks.reduce((sum, t) => sum + t.weight, 0);
@@ -120,6 +122,14 @@ export default function PaperDetail() {
             {paper.sections?.map((sec, i) => (
               <SectionCard key={i} section={sec} index={i} />
             ))}
+
+            {refs.length > 0 && (
+              <ReferencesCard
+                references={refs}
+                style={paper.reference_style ?? "vancouver"}
+                index={(paper.sections?.length ?? 0) + 1}
+              />
+            )}
 
             <View style={[s.authorsCard, { marginTop: theme.spacing.md }]}>
               <View style={s.abstractHead}>
@@ -284,6 +294,112 @@ export default function PaperDetail() {
         )}
       </View>
     </ScrollView>
+  );
+}
+
+function ReferencesCard({
+  references, style, index,
+}: { references: BibItem[]; style: "vancouver" | "apa" | "ieee" | "harvard"; index: number }) {
+  const ACCENT = "#475569"; // slate
+  const ACCENT_BG = "#f1f5f9";
+  const inZotero  = references.filter((r) => r.in_zotero).length;
+  const inMendeley = references.filter((r) => r.in_mendeley).length;
+  const withPdf   = references.filter((r) => r.pdf).length;
+
+  return (
+    <View style={[s.sectionCardOuter, { marginTop: theme.spacing.md }]}>
+      <View style={[s.sectionAccent, { backgroundColor: ACCENT }]} />
+      <View style={s.sectionCardInner}>
+        <View style={s.sectionHead}>
+          <View style={[s.sectionIconBox, { backgroundColor: ACCENT_BG }]}>
+            <Ionicons name="library-outline" size={18} color={ACCENT} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={s.sectionStep}>SECTION {index} · {style.toUpperCase()}</Text>
+            <Text style={s.sectionTitle}>References ({references.length})</Text>
+          </View>
+        </View>
+
+        <View style={s.refStatsRow}>
+          <View style={s.refStat}>
+            <Ionicons name="book-outline" size={12} color={ACCENT} />
+            <Text style={s.refStatText}>{inZotero} in Zotero</Text>
+          </View>
+          <View style={s.refStat}>
+            <Ionicons name="cloud-outline" size={12} color={theme.colors.textMuted} />
+            <Text style={s.refStatText}>{inMendeley} in Mendeley</Text>
+          </View>
+          <View style={s.refStat}>
+            <Ionicons name="document-attach-outline" size={12} color={theme.colors.textMuted} />
+            <Text style={s.refStatText}>{withPdf} with PDF</Text>
+          </View>
+        </View>
+
+        <View style={{ marginTop: 6, gap: 10 }}>
+          {references.map((r, i) => (
+            <ReferenceRow key={r.id} ref_={r} index={i + 1} accent={ACCENT} />
+          ))}
+        </View>
+
+        <View style={s.refFooter}>
+          <Pressable style={s.refFooterBtn}>
+            <Ionicons name="download-outline" size={14} color={theme.colors.primary} />
+            <Text style={s.refFooterBtnText}>Export BibTeX</Text>
+          </Pressable>
+          <Pressable style={s.refFooterBtn}>
+            <Ionicons name="add-circle-outline" size={14} color={theme.colors.primary} />
+            <Text style={s.refFooterBtnText}>Add citation</Text>
+          </Pressable>
+          <Pressable style={s.refFooterBtn}>
+            <Ionicons name="sync-outline" size={14} color={theme.colors.primary} />
+            <Text style={s.refFooterBtnText}>Sync Zotero</Text>
+          </Pressable>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function ReferenceRow({ ref_, index, accent }: { ref_: BibItem; index: number; accent: string }) {
+  const authors = formatVancouverAuthors(ref_.authors ?? []);
+  const vol = ref_.volume ? `;${ref_.volume}${ref_.issue ? `(${ref_.issue})` : ""}` : "";
+  const pp = ref_.pages ? `:${ref_.pages}` : "";
+  return (
+    <View style={s.refRow}>
+      <View style={[s.refNumBox, { backgroundColor: accent }]}>
+        <Text style={s.refNumText}>{index}</Text>
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={s.refText}>
+          {authors}. <Text style={s.refTitleText}>{ref_.title}</Text>. <Text style={s.refJournalText}>{ref_.journal}</Text> {ref_.year}{vol}{pp}.
+        </Text>
+        <View style={s.refMetaRow}>
+          {ref_.doi && (
+            <Pressable onPress={() => Linking.openURL(`https://doi.org/${ref_.doi}`)} style={s.refDoiPill}>
+              <Ionicons name="link-outline" size={11} color={theme.colors.primary} />
+              <Text style={s.refDoiText}>{ref_.doi}</Text>
+            </Pressable>
+          )}
+          {ref_.pdf && (
+            <View style={s.refTagPill}>
+              <Ionicons name="document-attach-outline" size={10} color={theme.colors.success} />
+              <Text style={[s.refTagText, { color: theme.colors.success }]}>PDF</Text>
+            </View>
+          )}
+          {ref_.in_zotero && (
+            <View style={[s.refTagPill, { backgroundColor: theme.colors.primaryBg }]}>
+              <Ionicons name="book-outline" size={10} color={theme.colors.primary} />
+              <Text style={[s.refTagText, { color: theme.colors.primary }]}>Zotero</Text>
+            </View>
+          )}
+          {ref_.in_mendeley && (
+            <View style={s.refTagPill}>
+              <Text style={[s.refTagText, { color: theme.colors.textMuted }]}>Mendeley</Text>
+            </View>
+          )}
+        </View>
+      </View>
+    </View>
   );
 }
 
@@ -589,6 +705,25 @@ const s = StyleSheet.create({
   kpiUnit: { fontSize: 12, fontWeight: "500", color: theme.colors.textMuted },
   kpiLabel: { ...theme.font.small, color: theme.colors.textMuted, marginTop: 2 },
   kpiAccent: { position: "absolute", left: 0, top: 0, bottom: 0, width: 3 },
+
+  // ── References card ─────────────────────────────
+  refStatsRow: { flexDirection: "row", gap: 10, paddingTop: 4, paddingBottom: 12, flexWrap: "wrap" },
+  refStat: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#f1f5f9", paddingHorizontal: 8, paddingVertical: 4, borderRadius: theme.radius.full },
+  refStatText: { ...theme.font.small, color: theme.colors.textMuted, fontSize: 11, fontWeight: "500" },
+  refRow: { flexDirection: "row", gap: 10, paddingVertical: 6, alignItems: "flex-start" },
+  refNumBox: { minWidth: 22, height: 22, paddingHorizontal: 5, borderRadius: 4, alignItems: "center", justifyContent: "center", marginTop: 1 },
+  refNumText: { color: "#fff", fontWeight: "700", fontSize: 11 },
+  refText: { ...theme.font.body, color: theme.colors.text, lineHeight: 20, fontSize: 13.5 },
+  refTitleText: { fontWeight: "600", color: theme.colors.text },
+  refJournalText: { fontStyle: "italic", color: theme.colors.text },
+  refMetaRow: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 6, alignItems: "center" },
+  refDoiPill: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: theme.radius.sm, backgroundColor: theme.colors.primaryBg },
+  refDoiText: { ...theme.font.small, color: theme.colors.primary, fontFamily: "monospace" as any, fontSize: 10 },
+  refTagPill: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: theme.radius.full, backgroundColor: theme.colors.bg },
+  refTagText: { ...theme.font.small, fontSize: 10, fontWeight: "600" },
+  refFooter: { flexDirection: "row", gap: 6, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: theme.colors.border, flexWrap: "wrap" },
+  refFooterBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: theme.radius.full, borderWidth: 1, borderColor: theme.colors.primary },
+  refFooterBtnText: { ...theme.font.label, color: theme.colors.primary, fontWeight: "600" },
 
   // ── Project metrics card ────────────────────────
   progressHero: { flexDirection: "row", alignItems: "center", gap: 16, paddingVertical: 8, marginBottom: 8 },

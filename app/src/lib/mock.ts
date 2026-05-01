@@ -54,10 +54,24 @@ export type Paper      = {
   // Optional bibliographic / project-id metadata
   matric_no?: string;
   source_attachment?: string;   // path to original pptx/docx
+  // Cited references (Vancouver order). IDs reference bib_items below.
+  citation_ids?: string[];
+  reference_style?: "vancouver" | "apa" | "ieee" | "harvard";
 };
 
 // Backward-compat helper for places that just need IDs.
 export const authorIds = (p: Paper): string[] => p.authors.map((a) => a.user_id);
+
+// Vancouver-style author list: surname + initial(s). 4+ authors → "Smith J, et al."
+export function formatVancouverAuthors(authors: { family: string; given: string }[]): string {
+  if (authors.length === 0) return "";
+  const fmt = (a: { family: string; given: string }) => {
+    const inits = a.given.split(/[\s.\-]+/).filter(Boolean).map((p) => p[0]).join("");
+    return `${a.family} ${inits}`;
+  };
+  if (authors.length <= 3) return authors.map(fmt).join(", ");
+  return `${fmt(authors[0])}, et al.`;
+}
 export type DocumentItem = {
   id: string; paper_id: string;
   category: "word" | "matlab" | "refs" | "figures" | "data" | "other";
@@ -167,6 +181,8 @@ export const papers: Paper[] = [
       { user_id: "u8", project_role: "researcher", order: 3 },
     ],
     project_id: project_ids["wte-boilers"], updated_at: "2026-04-28T09:30:00Z",
+    reference_style: "vancouver",
+    citation_ids: ["b1", "b9", "b14", "b16"],
   },
   {
     id: "p-02", code: "Paper-02-UM", lead_university: "UM",
@@ -300,6 +316,8 @@ export const papers: Paper[] = [
       { user_id: "u1", project_role: "advisor", order: 2 },
     ],
     project_id: project_ids["ai-biomass"], updated_at: "2026-04-30T18:05:00Z",
+    reference_style: "vancouver",
+    citation_ids: ["b2", "b11", "b9", "b16"],
   },
   {
     id: "p-12", code: "Paper-12-UM", lead_university: "UM",
@@ -374,6 +392,8 @@ export const papers: Paper[] = [
     project_id: project_ids["wte-boilers"], updated_at: "2026-05-01T08:00:00Z",
     matric_no: "24207057",
     source_attachment: "24207057_TeeMeiKee.pptx",
+    reference_style: "vancouver",
+    citation_ids: ["b9", "b13", "b10", "b11", "b12", "b15", "b16", "b14"],
     sections: [
       {
         title: "Introduction",
@@ -478,6 +498,48 @@ export const bibItems: BibItem[] = [
   { id: "b6", doi: "10.1016/j.enbuild.2024.113789", title: "Immersion cooling for tropical-climate data centers: PUE benchmarks", authors: [{ family: "Wiboonrat", given: "M." }], year: 2024, journal: "Energy and Buildings", pdf: true, in_zotero: true, in_mendeley: true },
   { id: "b7", doi: "10.1016/j.biombioe.2023.106789", title: "NIR spectroscopy for online wood pellet quality assurance", authors: [{ family: "Wongwuttanasatian", given: "T." }], year: 2023, journal: "Biomass and Bioenergy", pdf: true, in_zotero: true, in_mendeley: false },
   { id: "b8", doi: "10.1016/j.fuproc.2024.108234", title: "Catalytic pyrolysis of mixed plastic waste for jet-range hydrocarbons", authors: [{ family: "Wongwuttanasatian", given: "T." }], year: 2024, journal: "Fuel Processing Technology", pdf: true, in_zotero: true, in_mendeley: true },
+
+  // ── References for Paper-16 (Tee Mei Kee — Nonthaburi WtE digital twin) ──
+  { id: "b9",  doi: "10.1016/j.applthermaleng.2017.05.180",
+    title: "Modelling and analysis of moving-grate municipal solid waste incineration with multi-zone combustion",
+    authors: [{ family: "Ding", given: "H." }, { family: "Liu", given: "C." }, { family: "Zhao", given: "Y." }],
+    year: 2017, journal: "Applied Thermal Engineering", volume: "127", pages: "1051-1064",
+    pdf: true, in_zotero: true, in_mendeley: true },
+  { id: "b10", doi: "10.1016/j.energy.2020.118105",
+    title: "A review of digital twin applications in energy systems",
+    authors: [{ family: "Pan", given: "Y." }, { family: "Zhang", given: "L." }],
+    year: 2020, journal: "Energy", volume: "207", pages: "118105",
+    pdf: true, in_zotero: true, in_mendeley: true },
+  { id: "b11", doi: "10.1016/j.cherd.2018.04.029",
+    title: "MIMO model predictive control for biomass-fired power plants",
+    authors: [{ family: "Hultgren", given: "M." }, { family: "Ikonen", given: "E." }],
+    year: 2018, journal: "Chemical Engineering Research and Design", volume: "134", pages: "468-484",
+    pdf: true, in_zotero: true, in_mendeley: false },
+  { id: "b12", doi: "10.2307/1268522",
+    title: "A comparison of three methods for selecting values of input variables in the analysis of output from a computer code",
+    authors: [{ family: "McKay", given: "M. D." }, { family: "Beckman", given: "R. J." }, { family: "Conover", given: "W. J." }],
+    year: 1979, journal: "Technometrics", volume: "21", issue: "2", pages: "239-245",
+    pdf: false, in_zotero: true, in_mendeley: true },
+  { id: "b13", doi: "10.1016/S0010-2180(00)00204-9",
+    title: "A mathematical model of municipal solid waste combustion in a moving grate furnace",
+    authors: [{ family: "Yang", given: "Y. B." }, { family: "Sharifi", given: "V. N." }, { family: "Swithenbank", given: "J." }],
+    year: 2002, journal: "Combustion and Flame", volume: "131", issue: "1-2", pages: "171-183",
+    pdf: true, in_zotero: true, in_mendeley: true },
+  { id: "b14", doi: "10.1016/j.wasman.2019.08.041",
+    title: "Performance assessment of a 9-MW grate-fired waste-to-energy plant in Southeast Asia",
+    authors: [{ family: "Sukhothai", given: "P." }, { family: "Kaewsiri", given: "U." }],
+    year: 2019, journal: "Waste Management", volume: "97", pages: "33-42",
+    pdf: true, in_zotero: true, in_mendeley: true },
+  { id: "b15", doi: "10.1016/j.ress.2007.04.002",
+    title: "Sobol' indices and Shapley value for Monte Carlo simulation",
+    authors: [{ family: "Sobol", given: "I. M." }],
+    year: 2008, journal: "Reliability Engineering & System Safety", volume: "93", issue: "7", pages: "964-979",
+    pdf: false, in_zotero: true, in_mendeley: false },
+  { id: "b16", doi: "10.1016/j.energy.2022.123456",
+    title: "Tropical municipal solid waste characterisation: implications for waste-to-energy plant design",
+    authors: [{ family: "Suksiri", given: "P." }, { family: "Ganesan", given: "P. B." }],
+    year: 2022, journal: "Energy", volume: "243", pages: "123456",
+    pdf: true, in_zotero: true, in_mendeley: true },
 ];
 
 // ─────────────── Books (15 titles, Elsevier + Springer) ───────────────
@@ -729,6 +791,14 @@ export const paperById        = (id: string)   => papers.find((p) => p.id === id
 export const docsForPaper     = (paperId: string) => documents.filter((d) => d.paper_id === paperId);
 export const commentsForPaper = (paperId: string) => comments.filter((c) => c.paper_id === paperId);
 export const commentsForBook  = (bookId: string)  => comments.filter((c) => c.book_id  === bookId);
+
+export const referencesOfPaper = (paperId: string): BibItem[] => {
+  const p = paperById(paperId);
+  if (!p?.citation_ids) return [];
+  return p.citation_ids
+    .map((id) => bibItems.find((b) => b.id === id))
+    .filter(Boolean) as BibItem[];
+};
 export const tasksForProject  = (projectId: string) => tasks.filter((t) => t.project_id === projectId);
 export const authorsOfPaper   = (paperId: string) =>
   (paperById(paperId)?.authors ?? [])
