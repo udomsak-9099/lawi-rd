@@ -123,7 +123,7 @@ export default function PaperDetail() {
               <SectionCard key={i} section={sec} index={i} />
             ))}
 
-            {refs.length > 0 && (
+            {(refs.length > 0 || paper.citation_ids !== undefined || paper.reference_style) && (
               <ReferencesCard
                 references={refs}
                 style={paper.reference_style ?? "vancouver"}
@@ -320,26 +320,46 @@ function ReferencesCard({
           </View>
         </View>
 
-        <View style={s.refStatsRow}>
-          <View style={s.refStat}>
-            <Ionicons name="book-outline" size={12} color={ACCENT} />
-            <Text style={s.refStatText}>{inZotero} in Zotero</Text>
-          </View>
-          <View style={s.refStat}>
-            <Ionicons name="cloud-outline" size={12} color={theme.colors.textMuted} />
-            <Text style={s.refStatText}>{inMendeley} in Mendeley</Text>
-          </View>
-          <View style={s.refStat}>
-            <Ionicons name="document-attach-outline" size={12} color={theme.colors.textMuted} />
-            <Text style={s.refStatText}>{withPdf} with PDF</Text>
-          </View>
-        </View>
+        {references.length > 0 ? (
+          <>
+            <View style={s.refStatsRow}>
+              <View style={s.refStat}>
+                <Ionicons name="book-outline" size={12} color={ACCENT} />
+                <Text style={s.refStatText}>{inZotero} in Zotero</Text>
+              </View>
+              <View style={s.refStat}>
+                <Ionicons name="cloud-outline" size={12} color={theme.colors.textMuted} />
+                <Text style={s.refStatText}>{inMendeley} in Mendeley</Text>
+              </View>
+              <View style={s.refStat}>
+                <Ionicons name="document-attach-outline" size={12} color={theme.colors.textMuted} />
+                <Text style={s.refStatText}>{withPdf} with PDF</Text>
+              </View>
+            </View>
 
-        <View style={{ marginTop: 6, gap: 10 }}>
-          {references.map((r, i) => (
-            <ReferenceRow key={r.id} ref_={r} index={i + 1} accent={ACCENT} />
-          ))}
-        </View>
+            <View style={{ marginTop: 6, gap: 10 }}>
+              {references.map((r, i) => (
+                <ReferenceRow key={r.id} ref_={r} index={i + 1} accent={ACCENT} />
+              ))}
+            </View>
+          </>
+        ) : (
+          <View style={s.refEmptyState}>
+            <View style={[s.refEmptyIcon, { backgroundColor: ACCENT_BG }]}>
+              <Ionicons name="library-outline" size={22} color={ACCENT} />
+            </View>
+            <Text style={s.refEmptyTitle}>No references cited yet</Text>
+            <Text style={s.refEmptyBody}>
+              Citation style is set to <Text style={{ fontWeight: "700" }}>{style.toUpperCase()}</Text>.
+              Add references from your Zotero or Mendeley library, paste a DOI to fetch metadata,
+              or import a BibTeX file to populate this section.
+            </Text>
+            <View style={s.refEmptyHint}>
+              <Ionicons name="information-circle-outline" size={12} color={theme.colors.textMuted} />
+              <Text style={s.refEmptyHintText}>This pptx did not specify references yet.</Text>
+            </View>
+          </View>
+        )}
 
         <View style={s.refFooter}>
           <Pressable style={s.refFooterBtn}>
@@ -724,6 +744,12 @@ const s = StyleSheet.create({
   refFooter: { flexDirection: "row", gap: 6, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: theme.colors.border, flexWrap: "wrap" },
   refFooterBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: theme.radius.full, borderWidth: 1, borderColor: theme.colors.primary },
   refFooterBtnText: { ...theme.font.label, color: theme.colors.primary, fontWeight: "600" },
+  refEmptyState: { alignItems: "center", paddingVertical: 16, paddingHorizontal: 8, gap: 8 },
+  refEmptyIcon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  refEmptyTitle: { ...theme.font.h3, color: theme.colors.text, fontSize: 15 },
+  refEmptyBody: { ...theme.font.body, color: theme.colors.textMuted, textAlign: "center", lineHeight: 20, fontSize: 13 },
+  refEmptyHint: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: theme.colors.bg, borderRadius: theme.radius.full },
+  refEmptyHintText: { ...theme.font.small, color: theme.colors.textMuted, fontStyle: "italic" },
 
   // ── Project metrics card ────────────────────────
   progressHero: { flexDirection: "row", alignItems: "center", gap: 16, paddingVertical: 8, marginBottom: 8 },

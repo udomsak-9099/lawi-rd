@@ -393,7 +393,7 @@ export const papers: Paper[] = [
     matric_no: "24207057",
     source_attachment: "24207057_TeeMeiKee.pptx",
     reference_style: "vancouver",
-    citation_ids: ["b9", "b13", "b10", "b11", "b12", "b15", "b16", "b14"],
+    citation_ids: [],   // pptx did not specify references yet — section kept as a placeholder
     sections: [
       {
         title: "Introduction",
