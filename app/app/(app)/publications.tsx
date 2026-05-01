@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Link, router } from "expo-router";
+import { safeBack } from "@/lib/nav";
 import { Ionicons } from "@expo/vector-icons";
 import { users, publisherByCode } from "@/lib/mock";
 import { useCurrentUser, isEic, visiblePapers, visibleBooks } from "@/lib/session";
@@ -41,7 +42,7 @@ export default function PublicationsScreen() {
   return (
     <ScrollView style={s.container} contentContainerStyle={{ padding: theme.spacing.lg, paddingBottom: 32 }}>
       <View style={s.header}>
-        <Pressable onPress={() => router.back()} style={s.back}>
+        <Pressable onPress={() => safeBack("/(app)/profile")} style={s.back}>
           <Ionicons name="chevron-back" size={20} color={theme.colors.primary} />
           <Text style={{ color: theme.colors.primary }}>Profile</Text>
         </Pressable>

@@ -7,6 +7,7 @@ import {
   commentsForBook,
 } from "@/lib/mock";
 import { useCurrentUser, canSeeBook } from "@/lib/session";
+import { safeBack } from "@/lib/nav";
 import { Avatar, Badge, Button, Card, ProgressBar, SectionHeader, StatRow } from "@/components/ui";
 import { theme } from "@/lib/theme";
 
@@ -26,7 +27,7 @@ export default function BookDetail() {
       <Text style={{ color: theme.colors.textMuted, textAlign: "center", marginTop: 4, paddingHorizontal: 32 }}>
         You're not an editor or contributor of this book. Only the EIC and listed members can view it.
       </Text>
-      <Pressable onPress={() => router.back()} style={{ marginTop: 16 }}>
+      <Pressable onPress={() => safeBack("/(app)/books")} style={{ marginTop: 16 }}>
         <Text style={{ color: theme.colors.primary, fontWeight: "600" }}>Go back</Text>
       </Pressable>
     </View>
@@ -46,7 +47,7 @@ export default function BookDetail() {
   return (
     <ScrollView style={s.container} contentContainerStyle={{ paddingBottom: 40 }}>
       <View style={s.header}>
-        <Pressable onPress={() => router.back()} style={s.back}>
+        <Pressable onPress={() => safeBack("/(app)/books")} style={s.back}>
           <Ionicons name="chevron-back" size={20} color={theme.colors.primary} />
           <Text style={{ color: theme.colors.primary }}>Books</Text>
         </Pressable>

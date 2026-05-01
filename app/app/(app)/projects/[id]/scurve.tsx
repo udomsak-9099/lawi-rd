@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, Dimensions } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
+import { safeBack } from "@/lib/nav";
 import Svg, { Line, Path, Text as SvgText, Circle, Rect } from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
 import { tasksForProject } from "@/lib/mock";
@@ -83,7 +84,7 @@ export default function SCurveScreen() {
   return (
     <ScrollView style={s.container} contentContainerStyle={{ paddingBottom: 32 }}>
       <View style={s.header}>
-        <Pressable onPress={() => router.back()} style={s.back}>
+        <Pressable onPress={() => safeBack("/(app)/schedule")} style={s.back}>
           <Ionicons name="chevron-back" size={20} color={theme.colors.primary} />
           <Text style={{ color: theme.colors.primary }}>Schedule</Text>
         </Pressable>

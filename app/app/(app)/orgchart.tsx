@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Link, router } from "expo-router";
+import { safeBack } from "@/lib/nav";
 import { Ionicons } from "@expo/vector-icons";
 import {
   programmes as allProgrammes, papers as allPapers, books as allBooks,
@@ -34,7 +35,7 @@ export default function OrgChartScreen() {
   return (
     <ScrollView style={s.container} contentContainerStyle={{ padding: theme.spacing.lg, paddingBottom: 32 }}>
       <View style={s.header}>
-        <Pressable onPress={() => router.back()} style={s.back}>
+        <Pressable onPress={() => safeBack("/(app)/dashboard")} style={s.back}>
           <Ionicons name="chevron-back" size={20} color={theme.colors.primary} />
           <Text style={{ color: theme.colors.primary }}>Dashboard</Text>
         </Pressable>

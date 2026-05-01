@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
+import { safeBack } from "@/lib/nav";
 import { Ionicons } from "@expo/vector-icons";
 import { tasksForProject, userById } from "@/lib/mock";
 import { Avatar, Badge, Button, Card, ProgressBar, SectionHeader } from "@/components/ui";
@@ -17,7 +18,7 @@ export default function TasksScreen() {
   return (
     <ScrollView style={s.container} contentContainerStyle={{ paddingBottom: 32 }}>
       <View style={s.header}>
-        <Pressable onPress={() => router.back()} style={s.back}>
+        <Pressable onPress={() => safeBack("/(app)/schedule")} style={s.back}>
           <Ionicons name="chevron-back" size={20} color={theme.colors.primary} />
           <Text style={{ color: theme.colors.primary }}>Schedule</Text>
         </Pressable>
