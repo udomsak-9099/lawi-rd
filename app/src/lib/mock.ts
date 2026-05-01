@@ -126,6 +126,7 @@ export const users: User[] = [
   { id: "u4",  full_name: "Piyabutr Wanichpongpan",email: "piya@kmutt.ac.th",  university_code: "KMUTT", role: "pi",         avatar_color: "#a855f7" },
   { id: "u5",  full_name: "Montri Wiboonrat",  email: "montri@kmitl.ac.th",university_code: "KMITL", role: "pi",         avatar_color: "#ec4899" },
   { id: "u8",  full_name: "Krishnathas Piruthvi", email: "krishnathas@lawi.org", university_code: "LAWI", affiliations: ["CO2"], role: "researcher", avatar_color: "#06b6d4" },
+  { id: "u9",  full_name: "Tee Mei Kee",          email: "teemei.kee@um.edu.my", university_code: "UM",   affiliations: ["WtE Modelling"], role: "student", avatar_color: "#6366f1" },
 ];
 
 const project_ids = {
@@ -338,6 +339,25 @@ export const papers: Paper[] = [
       { user_id: "u8", project_role: "researcher", order: 2 },
     ],
     project_id: project_ids["co2"], updated_at: "2026-04-26T09:30:00Z",
+  },
+  {
+    id: "p-16", code: "Paper-16-UM", lead_university: "UM",
+    title: "Physical-Chemical Modelling and Uncertainty Quantification of Moving-Grate Municipal Solid Waste Incineration for the Nonthaburi WtE Plant, Thailand",
+    publisher_code: "elsevier", target_journal: "Applied Energy",
+    stage: "outline",
+    abstract:
+      "Develops a control-oriented, physics-based MIMO dynamic model with an integrated uncertainty quantification (UQ) layer for the four-zone moving-grate combustion process at the Nonthaburi WtE plant. The model couples thermodynamic, mass-balance, heat-transfer, and chemical-kinetic sub-models, is implemented and validated in MATLAB/Simulink, and is exercised over the operating envelope through Latin Hypercube Sampling. A digital-twin prototype is then constructed on top of the validated model to demonstrate real-time combustion prediction (efficiency, flue-gas O2, furnace temperature, steam flow) and operational optimization tuned to tropical MSW characteristics.",
+    keywords: [
+      "moving grate incineration", "MSW", "Waste-to-Energy", "digital twin",
+      "uncertainty quantification", "MIMO model", "Latin Hypercube Sampling",
+      "MATLAB/Simulink", "Nonthaburi", "tropical MSW",
+    ],
+    authors: [
+      { user_id: "u9", project_role: "student", order: 1 },                          // Tee Mei Kee — first author / student researcher
+      { user_id: "me", project_role: "lead",    order: 2 },                          // Udomsak — Project Lead (LAWI/UTCC sponsor of Nonthaburi WtE work)
+      { user_id: "u1", project_role: "advisor", order: 3, is_corresponding: true },  // Poo Balan — Advisor (lecturer per pptx) + corresponding
+    ],
+    project_id: project_ids["wte-boilers"], updated_at: "2026-05-01T08:00:00Z",
   },
 ];
 
