@@ -1,27 +1,15 @@
 import { useState } from "react";
-import { View, Text, TextInput, Pressable, StyleSheet, Alert } from "react-native";
+import { View, Text, TextInput, Pressable, StyleSheet } from "react-native";
 import { router } from "expo-router";
-import { supabase } from "@/lib/supabase";
+import { theme } from "@/lib/theme";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
 
-  async function signIn() {
-    setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    setBusy(false);
-    if (error) return Alert.alert("Sign-in failed", error.message);
-    router.replace("/(app)");
-  }
-
-  async function googleSignIn() {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: "lawird://auth-callback" },
-    });
-    if (error) Alert.alert("Google sign-in failed", error.message);
+  function signIn() {
+    // mock
+    router.replace("/(app)/papers");
   }
 
   return (
@@ -31,15 +19,17 @@ export default function Login() {
       <TextInput
         placeholder="email" autoCapitalize="none" keyboardType="email-address"
         value={email} onChangeText={setEmail} style={s.input}
+        placeholderTextColor={theme.colors.textDim}
       />
       <TextInput
         placeholder="password" secureTextEntry value={password}
         onChangeText={setPassword} style={s.input}
+        placeholderTextColor={theme.colors.textDim}
       />
-      <Pressable onPress={signIn} disabled={busy} style={s.btn}>
-        <Text style={s.btnText}>{busy ? "..." : "Sign in"}</Text>
+      <Pressable onPress={signIn} style={s.btn}>
+        <Text style={s.btnText}>Sign in</Text>
       </Pressable>
-      <Pressable onPress={googleSignIn} style={[s.btn, s.btnGhost]}>
+      <Pressable onPress={signIn} style={[s.btn, s.btnGhost]}>
         <Text style={s.btnGhostText}>Continue with Google</Text>
       </Pressable>
     </View>

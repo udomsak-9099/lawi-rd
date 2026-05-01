@@ -1,0 +1,510 @@
+// Mock data layer — no backend required.
+// All screens read from here while we build the UI. Swap to Supabase later
+// by replacing useMock* hooks with real queries.
+
+export type University = { id: string; code: string; name: string; country: string };
+export type Publisher  = { id: string; code: string; name: string };
+export type User       = { id: string; full_name: string; email: string; university_code: string; secondary_affiliation?: string; role: string; avatar_color: string };
+export type Paper      = {
+  id: string; code: string; title: string; lead_university: string;
+  publisher_code: "elsevier" | "springer" | "mdpi" | "wiley";
+  target_journal: string;
+  stage: "outline" | "draft" | "review" | "revise" | "final" | "submitted" | "accepted" | "published" | "rejected";
+  github_repo_url?: string;
+  abstract: string;
+  keywords: string[];
+  author_ids: string[];
+  project_id: string;
+  updated_at: string;
+};
+export type DocumentItem = {
+  id: string; paper_id: string;
+  category: "word" | "matlab" | "refs" | "figures" | "data" | "other";
+  filename: string; size_bytes: number; version: number;
+  uploaded_by: string; uploaded_at: string;
+};
+export type Comment = {
+  id: string;
+  paper_id?: string;
+  book_id?: string;
+  chapter_id?: string;
+  author_id: string;
+  body: string;
+  created_at: string;
+  resolved: boolean;
+};
+export type Task = {
+  id: string; project_id: string; paper_id?: string;
+  name: string;
+  planned_start: string; planned_end: string;
+  optimistic_days: number; most_likely_days: number; pessimistic_days: number;
+  percent_complete: number; weight: number; assignee_id?: string;
+  preds: { from: string; type: "FS" | "SS" | "FF" | "SF"; lag: number }[];
+};
+export type BookChapter = {
+  id: string; book_id: string; number: number;
+  title: string; lead_author_id: string;
+  status: "outline" | "drafting" | "complete" | "in_review" | "final";
+  page_count?: number;
+  word_count?: number;
+};
+export type Book = {
+  id: string; code: string; title: string; subtitle?: string;
+  publisher_code: "elsevier" | "springer" | "mdpi" | "wiley";
+  series?: string;
+  stage: "outline" | "drafting" | "review" | "revise" | "final" | "submitted" | "in_press" | "published";
+  isbn?: string;
+  edition?: number;
+  target_pages: number;
+  abstract: string;
+  keywords: string[];
+  editor_ids: string[];
+  contributor_ids: string[];
+  project_id: string;
+  cover_color: string;
+  target_pubdate?: string;
+  github_repo_url?: string;
+  updated_at: string;
+};
+
+export type BibItem = {
+  id: string; doi: string; title: string;
+  authors: { family: string; given: string }[];
+  year: number; journal: string; pdf?: boolean;
+  in_zotero: boolean; in_mendeley: boolean;
+};
+
+export const universities: University[] = [
+  { id: "u-um",    code: "UM",    name: "Universiti Malaya",                                  country: "MY" },
+  { id: "u-kku",   code: "KKU",   name: "Khon Kaen University",                               country: "TH" },
+  { id: "u-kmitl", code: "KMITL", name: "King Mongkut's Institute of Technology Ladkrabang",  country: "TH" },
+  { id: "u-kmutt", code: "KMUTT", name: "King Mongkut's University of Technology Thonburi",   country: "TH" },
+  { id: "u-psu",   code: "PSU",   name: "Prince of Songkla University",                       country: "TH" },
+  { id: "u-utcc",  code: "UTCC",  name: "University of the Thai Chamber of Commerce",         country: "TH" },
+];
+
+export const publishers: Publisher[] = [
+  { id: "p-elsevier", code: "elsevier", name: "Elsevier" },
+  { id: "p-springer", code: "springer", name: "Springer Nature" },
+  { id: "p-mdpi",     code: "mdpi",     name: "MDPI" },
+  { id: "p-wiley",    code: "wiley",    name: "Wiley" },
+];
+
+export const users: User[] = [
+  { id: "me",  full_name: "Udomsak Kaewsiri",      email: "udomsak@lawi.org", university_code: "UTCC",  secondary_affiliation: "LAWI", role: "eic",        avatar_color: "#0a84ff" },
+  { id: "u1",  full_name: "Poo Balan Ganesan",     email: "poo@um.edu.my",     university_code: "UM",    role: "pi",         avatar_color: "#ef4444" },
+  { id: "u2",  full_name: "Tanakorn Wongwuttanasatian", email: "tanakorn@kku.ac.th", university_code: "KKU", role: "pi",   avatar_color: "#22c55e" },
+  { id: "u3",  full_name: "Arkom Palamanit",       email: "arkom@psu.ac.th",   university_code: "PSU",   role: "pi",         avatar_color: "#f59e0b" },
+  { id: "u4",  full_name: "Piyabutr Wanichpongpan",email: "piya@kmutt.ac.th",  university_code: "KMUTT", role: "pi",         avatar_color: "#a855f7" },
+  { id: "u5",  full_name: "Dr. Montri Wiboonrat",  email: "montri@kmitl.ac.th",university_code: "KMITL", role: "pi",         avatar_color: "#ec4899" },
+  { id: "u6",  full_name: "Sarah Lim",             email: "sarah@um.edu.my",   university_code: "UM",    role: "researcher", avatar_color: "#14b8a6" },
+  { id: "u7",  full_name: "Niran S.",              email: "niran@kku.ac.th",   university_code: "KKU",   role: "student",    avatar_color: "#84cc16" },
+];
+
+const project_ids = {
+  "ai-biomass":    "prj-ai-biomass",
+  "wte-boilers":   "prj-wte-boilers",
+  "biofuels":      "prj-biofuels",
+  "biomass-psu":   "prj-biomass-psu",
+  "data-center":   "prj-data-center",
+};
+
+export const papers: Paper[] = [
+  {
+    id: "p-01", code: "Paper-01-UM", lead_university: "UM",
+    title: "Mitigating Chlorine-Induced Tube Failures in Waste-to-Energy Boilers",
+    publisher_code: "elsevier", target_journal: "Fuel",
+    stage: "review",
+    github_repo_url: "https://github.com/lawi/paper-01-chlorine",
+    abstract: "Investigates corrosion mechanisms in MSW combustion and evaluates Inconel cladding strategies under high-Cl flue gas environments.",
+    keywords: ["chlorine corrosion", "WTE boiler", "Inconel 625", "MSW"],
+    author_ids: ["me", "u1", "u6"], project_id: project_ids["wte-boilers"], updated_at: "2026-04-28T09:30:00Z",
+  },
+  {
+    id: "p-02", code: "Paper-02-UM", lead_university: "UM",
+    title: "Predictive Modeling of Tube Wall Thinning Using Hybrid CFD-ML",
+    publisher_code: "elsevier", target_journal: "Applied Energy",
+    stage: "draft",
+    abstract: "Couples CFD simulation with gradient-boosted regression to forecast tube wall thinning over 5-year horizons.",
+    keywords: ["CFD", "machine learning", "WTE", "predictive maintenance"],
+    author_ids: ["me", "u1"], project_id: project_ids["wte-boilers"], updated_at: "2026-04-30T14:20:00Z",
+  },
+  {
+    id: "p-03", code: "Paper-03-KKU", lead_university: "KKU",
+    title: "Hybrid Digital Twin for Biomass Combustion Optimization",
+    publisher_code: "springer", target_journal: "Renewable Energy",
+    stage: "outline",
+    github_repo_url: "https://github.com/lawi/paper-03-digital-twin",
+    abstract: "Combines first-principles models with online sensor streams to maintain combustion efficiency across fuel variability.",
+    keywords: ["digital twin", "biomass combustion", "Industry 4.0"],
+    author_ids: ["me", "u2", "u7"], project_id: project_ids["ai-biomass"], updated_at: "2026-04-25T11:00:00Z",
+  },
+  {
+    id: "p-04", code: "Paper-04-KKU", lead_university: "KKU",
+    title: "Sustainable Aviation Fuel from Pyrolysis of Mixed Plastic Waste",
+    publisher_code: "elsevier", target_journal: "Fuel Processing Technology",
+    stage: "draft",
+    abstract: "Catalytic pyrolysis route for jet-range hydrocarbons, with HDO upgrading and yield analysis under varied feedstock blends.",
+    keywords: ["SAF", "pyrolysis", "plastic waste", "catalysis"],
+    author_ids: ["me", "u2"], project_id: project_ids["biofuels"], updated_at: "2026-04-29T08:15:00Z",
+  },
+  {
+    id: "p-05", code: "Paper-05-KMUTT", lead_university: "KMUTT",
+    title: "Biogas Generation from Landfill Leachate via Two-Stage Anaerobic Digestion",
+    publisher_code: "elsevier", target_journal: "Bioresource Technology",
+    stage: "review",
+    abstract: "Pilot-scale evaluation of leachate co-digestion with food waste; reports CH4 yield, VFA dynamics, and inhibitor thresholds.",
+    keywords: ["biogas", "anaerobic digestion", "landfill leachate"],
+    author_ids: ["me", "u4"], project_id: project_ids["biofuels"], updated_at: "2026-04-27T16:00:00Z",
+  },
+  {
+    id: "p-06", code: "Paper-06-KKU", lead_university: "KKU",
+    title: "Wood Pellet Quality Assurance via Real-Time NIR Spectroscopy",
+    publisher_code: "springer", target_journal: "Biomass and Bioenergy",
+    stage: "outline",
+    abstract: "Online NIR-based moisture and ash prediction integrated with pellet mill PLC for closed-loop quality control.",
+    keywords: ["wood pellet", "NIR", "process control"],
+    author_ids: ["me", "u2", "u7"], project_id: project_ids["ai-biomass"], updated_at: "2026-04-22T10:45:00Z",
+  },
+  {
+    id: "p-07", code: "Paper-07-PSU", lead_university: "PSU",
+    title: "Powdered Activated Carbon from Tropical Biomass for Water Treatment",
+    publisher_code: "elsevier", target_journal: "Journal of Cleaner Production",
+    stage: "draft",
+    abstract: "Optimizes KOH activation of palm kernel shell PAC; benchmarks adsorption capacity for emerging organic contaminants.",
+    keywords: ["activated carbon", "palm kernel shell", "PAC", "water treatment"],
+    author_ids: ["me", "u3"], project_id: project_ids["biomass-psu"], updated_at: "2026-04-26T13:20:00Z",
+  },
+  {
+    id: "p-08", code: "Paper-08-PSU", lead_university: "PSU",
+    title: "Biochar from Rubberwood for Soil Amendment and Carbon Sequestration",
+    publisher_code: "elsevier", target_journal: "Biochar",
+    stage: "outline",
+    abstract: "LCA-coupled techno-economic analysis of biochar deployment in southern Thailand rubber plantations.",
+    keywords: ["biochar", "carbon sequestration", "rubberwood", "LCA"],
+    author_ids: ["me", "u3"], project_id: project_ids["biomass-psu"], updated_at: "2026-04-20T09:00:00Z",
+  },
+  {
+    id: "p-09", code: "Paper-09-PSU", lead_university: "PSU",
+    title: "Lime-Based Sorbents for Acid Gas Removal from Biomass Flue Gas",
+    publisher_code: "springer", target_journal: "Environmental Science and Pollution Research",
+    stage: "draft",
+    abstract: "Hydrated lime injection performance for HCl/SO2 capture; characterises sorbent utilisation across temperature windows.",
+    keywords: ["flue gas treatment", "hydrated lime", "acid gas"],
+    author_ids: ["me", "u3"], project_id: project_ids["biomass-psu"], updated_at: "2026-04-24T15:10:00Z",
+  },
+  {
+    id: "p-10", code: "Paper-10-KMITL", lead_university: "KMITL",
+    title: "Energy-Efficient Cooling Strategies for Tropical Hyperscale Data Centers",
+    publisher_code: "elsevier", target_journal: "Energy and Buildings",
+    stage: "draft",
+    github_repo_url: "https://github.com/lawi/paper-10-data-center",
+    abstract: "Compares free-cooling, evaporative, and immersion cooling approaches for AI workloads in 30+°C ambient climates.",
+    keywords: ["data center", "cooling", "PUE", "tropical climate"],
+    author_ids: ["me", "u5"], project_id: project_ids["data-center"], updated_at: "2026-04-29T11:40:00Z",
+  },
+  {
+    id: "p-11", code: "Paper-11-UM", lead_university: "UM",
+    title: "AI-Driven Combustion Optimization in Biomass Power Plants",
+    publisher_code: "elsevier", target_journal: "Applied Energy",
+    stage: "review",
+    github_repo_url: "https://github.com/lawi/paper-11-ai-combustion",
+    abstract: "Reinforcement-learning controller for primary/secondary air ratio, demonstrating 3.2% efficiency gain in 18-MW plant.",
+    keywords: ["reinforcement learning", "combustion control", "biomass"],
+    author_ids: ["me", "u1", "u6"], project_id: project_ids["ai-biomass"], updated_at: "2026-04-30T18:05:00Z",
+  },
+  {
+    id: "p-12", code: "Paper-12-UM", lead_university: "UM",
+    title: "AI Optimization of Biogas Production from Municipal Solid Waste",
+    publisher_code: "springer", target_journal: "Waste Management",
+    stage: "draft",
+    abstract: "Bayesian-optimized digester operating parameters; ANN proxy model accelerates Monte Carlo uncertainty quantification.",
+    keywords: ["biogas", "Bayesian optimization", "MSW", "ANN"],
+    author_ids: ["me", "u1"], project_id: project_ids["biofuels"], updated_at: "2026-04-28T07:50:00Z",
+  },
+  {
+    id: "p-13", code: "Paper-13-KMITL", lead_university: "KMITL",
+    title: "SMR-Powered Data Centers: Techno-Economic Feasibility for Southeast Asia",
+    publisher_code: "springer", target_journal: "Nuclear Engineering and Design",
+    stage: "outline",
+    abstract: "Evaluates pairing 300-MW SMR with hyperscale data centers; LCOE, regulatory pathway, and grid-isolation tradeoffs.",
+    keywords: ["SMR", "data center", "techno-economic", "energy security"],
+    author_ids: ["me", "u5"], project_id: project_ids["data-center"], updated_at: "2026-04-21T14:30:00Z",
+  },
+];
+
+export const documents: DocumentItem[] = papers.flatMap((p) => [
+  { id: `d-${p.id}-w1`, paper_id: p.id, category: "word",    filename: "01_outline.md",       size_bytes: 4_200,    version: 1, uploaded_by: "me", uploaded_at: p.updated_at },
+  { id: `d-${p.id}-w2`, paper_id: p.id, category: "word",    filename: "02_draft_v1.docx",    size_bytes: 145_000,  version: 1, uploaded_by: "me", uploaded_at: p.updated_at },
+  { id: `d-${p.id}-m1`, paper_id: p.id, category: "matlab",  filename: "main_simulation.m",   size_bytes: 18_000,   version: 2, uploaded_by: "me", uploaded_at: p.updated_at },
+  { id: `d-${p.id}-r1`, paper_id: p.id, category: "refs",    filename: "library.bib",         size_bytes: 32_000,   version: 1, uploaded_by: "me", uploaded_at: p.updated_at },
+  { id: `d-${p.id}-f1`, paper_id: p.id, category: "figures", filename: "fig01_schematic.pdf", size_bytes: 280_000,  version: 1, uploaded_by: "me", uploaded_at: p.updated_at },
+]);
+
+export const comments: Comment[] = [
+  { id: "c1", paper_id: "p-01", author_id: "u1", body: "Reviewer 2 flagged section 3.2 — need additional data on Inconel 625 vs 825 at 650°C.",      created_at: "2026-04-28T09:30:00Z", resolved: false },
+  { id: "c2", paper_id: "p-01", author_id: "me", body: "Adding it. Sarah is pulling the PSU lab data.",                                                created_at: "2026-04-28T10:15:00Z", resolved: false },
+  { id: "c3", paper_id: "p-11", author_id: "u6", body: "The 3.2% efficiency claim needs error bars — current figure shows mean only.",                 created_at: "2026-04-30T18:05:00Z", resolved: false },
+  { id: "c4", paper_id: "p-05", author_id: "u4", body: "VFA inhibition threshold should reference Angelidaki 2009 not the 2018 review.",               created_at: "2026-04-27T16:00:00Z", resolved: true  },
+  { id: "c5", paper_id: "p-10", author_id: "u5", body: "Immersion cooling section needs PUE comparison at 35°C and 40°C ambient.",                     created_at: "2026-04-29T11:40:00Z", resolved: false },
+  { id: "c6", book_id:  "bk-01", author_id: "u1", body: "Chapter 3 (Materials) — please benchmark Inconel 625 vs 825 in the case study, not just the appendix.", created_at: "2026-04-30T09:00:00Z", resolved: false },
+  { id: "c7", book_id:  "bk-01", author_id: "me", body: "Will move it. Sarah is preparing the side-by-side table.",                                                created_at: "2026-04-30T10:30:00Z", resolved: false },
+  { id: "c8", book_id:  "bk-03", author_id: "u2", body: "RL chapter cross-references Paper-11 — let's mention it explicitly when the paper accepts.",            created_at: "2026-04-29T14:00:00Z", resolved: false },
+  { id: "c9", book_id:  "bk-12", chapter_id: "bk-12-ch3", author_id: "u6", body: "Lab 4.2 (PID auto-tune) needs a Simulink screenshot before final.",             created_at: "2026-04-30T16:20:00Z", resolved: false },
+  { id: "c10", book_id: "bk-09", author_id: "u5", body: "Add SMR pairing scenario — readers will ask. Cross-link to Book-10.",                                     created_at: "2026-04-29T17:45:00Z", resolved: true  },
+];
+
+// Tasks for the AI-Biomass programme (covers Paper-03, 06, 11)
+export const tasks: Task[] = [
+  { id: "t1", project_id: project_ids["ai-biomass"], paper_id: "p-11", name: "Literature review",        planned_start: "2026-01-15", planned_end: "2026-02-15", optimistic_days: 25, most_likely_days: 31, pessimistic_days: 40, percent_complete: 100, weight: 1, assignee_id: "u6", preds: [] },
+  { id: "t2", project_id: project_ids["ai-biomass"], paper_id: "p-11", name: "Plant data collection",    planned_start: "2026-02-01", planned_end: "2026-03-15", optimistic_days: 35, most_likely_days: 42, pessimistic_days: 60, percent_complete: 100, weight: 2, assignee_id: "u1", preds: [{ from: "t1", type: "SS", lag: 14 }] },
+  { id: "t3", project_id: project_ids["ai-biomass"], paper_id: "p-11", name: "RL environment build",     planned_start: "2026-03-01", planned_end: "2026-04-15", optimistic_days: 35, most_likely_days: 45, pessimistic_days: 60, percent_complete: 90,  weight: 3, assignee_id: "me", preds: [{ from: "t2", type: "SS", lag: 28 }] },
+  { id: "t4", project_id: project_ids["ai-biomass"], paper_id: "p-11", name: "Train baseline policies",  planned_start: "2026-04-01", planned_end: "2026-05-10", optimistic_days: 30, most_likely_days: 39, pessimistic_days: 55, percent_complete: 60,  weight: 3, assignee_id: "me", preds: [{ from: "t3", type: "FS", lag: 0 }] },
+  { id: "t5", project_id: project_ids["ai-biomass"], paper_id: "p-11", name: "Hyperparameter sweep",     planned_start: "2026-04-20", planned_end: "2026-05-20", optimistic_days: 20, most_likely_days: 30, pessimistic_days: 45, percent_complete: 30,  weight: 2, assignee_id: "u6", preds: [{ from: "t4", type: "SS", lag: 14 }] },
+  { id: "t6", project_id: project_ids["ai-biomass"], paper_id: "p-11", name: "Plant deployment trial",   planned_start: "2026-05-15", planned_end: "2026-06-30", optimistic_days: 35, most_likely_days: 46, pessimistic_days: 70, percent_complete: 0,   weight: 4, assignee_id: "u1", preds: [{ from: "t5", type: "FS", lag: 0 }] },
+  { id: "t7", project_id: project_ids["ai-biomass"], paper_id: "p-11", name: "Results analysis",         planned_start: "2026-06-15", planned_end: "2026-07-15", optimistic_days: 20, most_likely_days: 30, pessimistic_days: 40, percent_complete: 0,   weight: 2, assignee_id: "me", preds: [{ from: "t6", type: "SS", lag: 21 }] },
+  { id: "t8", project_id: project_ids["ai-biomass"], paper_id: "p-11", name: "Manuscript v1",            planned_start: "2026-07-01", planned_end: "2026-08-15", optimistic_days: 30, most_likely_days: 45, pessimistic_days: 65, percent_complete: 0,   weight: 3, assignee_id: "me", preds: [{ from: "t7", type: "SS", lag: 14 }] },
+  { id: "t9", project_id: project_ids["ai-biomass"], paper_id: "p-11", name: "Internal review",          planned_start: "2026-08-15", planned_end: "2026-09-05", optimistic_days: 14, most_likely_days: 21, pessimistic_days: 30, percent_complete: 0,   weight: 1, assignee_id: "u1", preds: [{ from: "t8", type: "FS", lag: 0 }] },
+  { id: "t10",project_id: project_ids["ai-biomass"], paper_id: "p-11", name: "Submit to Applied Energy", planned_start: "2026-09-05", planned_end: "2026-09-10", optimistic_days: 3,  most_likely_days: 5,  pessimistic_days: 10, percent_complete: 0,   weight: 1, assignee_id: "me", preds: [{ from: "t9", type: "FS", lag: 0 }] },
+];
+
+export const bibItems: BibItem[] = [
+  { id: "b1", doi: "10.1016/j.fuel.2023.128812", title: "High-temperature corrosion of superheater tubes in waste-to-energy boilers: a review", authors: [{ family: "Chen", given: "L." }, { family: "Wu", given: "X." }], year: 2023, journal: "Fuel", pdf: true, in_zotero: true, in_mendeley: true },
+  { id: "b2", doi: "10.1016/j.apenergy.2022.118456", title: "Reinforcement learning for combustion control in biomass boilers", authors: [{ family: "Tang", given: "Y." }], year: 2022, journal: "Applied Energy", pdf: true, in_zotero: true, in_mendeley: true },
+  { id: "b3", doi: "10.1016/j.biortech.2021.124998", title: "Two-stage anaerobic digestion of landfill leachate with food waste co-substrate", authors: [{ family: "Park", given: "J." }, { family: "Kim", given: "S." }], year: 2021, journal: "Bioresource Technology", pdf: true, in_zotero: true, in_mendeley: false },
+  { id: "b4", doi: "10.1007/s11356-022-23456-x", title: "Hydrated lime injection for HCl removal in biomass flue gas", authors: [{ family: "Suksiri", given: "P." }], year: 2022, journal: "Environmental Science and Pollution Research", pdf: true, in_zotero: true, in_mendeley: true },
+  { id: "b5", doi: "10.1016/j.jclepro.2023.137890", title: "Activated carbon from palm kernel shell: KOH activation optimization", authors: [{ family: "Palamanit", given: "A." }], year: 2023, journal: "Journal of Cleaner Production", pdf: false, in_zotero: true, in_mendeley: true },
+  { id: "b6", doi: "10.1016/j.enbuild.2024.113789", title: "Immersion cooling for tropical-climate data centers: PUE benchmarks", authors: [{ family: "Wiboonrat", given: "M." }], year: 2024, journal: "Energy and Buildings", pdf: true, in_zotero: true, in_mendeley: true },
+  { id: "b7", doi: "10.1016/j.biombioe.2023.106789", title: "NIR spectroscopy for online wood pellet quality assurance", authors: [{ family: "Niran", given: "S." }], year: 2023, journal: "Biomass and Bioenergy", pdf: true, in_zotero: true, in_mendeley: false },
+  { id: "b8", doi: "10.1016/j.fuproc.2024.108234", title: "Catalytic pyrolysis of mixed plastic waste for jet-range hydrocarbons", authors: [{ family: "Wongwuttanasatian", given: "T." }], year: 2024, journal: "Fuel Processing Technology", pdf: true, in_zotero: true, in_mendeley: true },
+];
+
+// ─────────────── Books (15 titles, Elsevier + Springer) ───────────────
+export const books: Book[] = [
+  {
+    id: "bk-01", code: "Book-01", title: "Waste-to-Energy Combustion Control",
+    subtitle: "Vendor-neutral fundamentals with MATLAB/Simulink examples",
+    publisher_code: "elsevier", series: "Elsevier Series in Energy Engineering",
+    stage: "drafting", target_pages: 480, edition: 1,
+    abstract: "Comprehensive university-level textbook on combustion control for WtE plants — sensors, actuators, PID and MPC, with end-of-chapter MATLAB/Simulink labs.",
+    keywords: ["WtE", "combustion control", "MATLAB", "Simulink", "textbook"],
+    editor_ids: ["me", "u1"], contributor_ids: ["me", "u1", "u2", "u6"],
+    project_id: "prj-wte-boilers", cover_color: "#0a84ff",
+    target_pubdate: "2027-Q1", github_repo_url: "https://github.com/lawi/book-01-wte-control",
+    updated_at: "2026-04-30T12:00:00Z",
+  },
+  {
+    id: "bk-02", code: "Book-02", title: "Biomass Power Plant Operation & Maintenance",
+    subtitle: "DIN 1942/1943 and TRD 601-700 in practice",
+    publisher_code: "springer", series: "Springer Tracts in Mechanical Engineering",
+    stage: "outline", target_pages: 520, edition: 1,
+    abstract: "Operation and maintenance manual for biomass power plants, integrating German DIN/TRD standards with tropical climate constraints.",
+    keywords: ["biomass", "O&M", "DIN 1942", "TRD 601", "boiler"],
+    editor_ids: ["me", "u2"], contributor_ids: ["me", "u2", "u7"],
+    project_id: "prj-ai-biomass", cover_color: "#22c55e",
+    target_pubdate: "2027-Q3", updated_at: "2026-04-25T08:30:00Z",
+  },
+  {
+    id: "bk-03", code: "Book-03", title: "AI Applications in Energy Systems",
+    subtitle: "From combustion optimization to grid integration",
+    publisher_code: "elsevier", series: "Elsevier Series on AI in Engineering",
+    stage: "review", target_pages: 410,
+    abstract: "Edited volume on practical AI deployment across the energy value chain — combustion, biogas, demand response, and predictive maintenance.",
+    keywords: ["AI", "energy systems", "machine learning", "predictive maintenance"],
+    editor_ids: ["me", "u1", "u2"], contributor_ids: ["me", "u1", "u2", "u6", "u7"],
+    project_id: "prj-ai-biomass", cover_color: "#a855f7",
+    target_pubdate: "2026-Q4", github_repo_url: "https://github.com/lawi/book-03-ai-energy",
+    updated_at: "2026-04-29T15:20:00Z",
+  },
+  {
+    id: "bk-04", code: "Book-04", title: "Process Control for Energy Conversion",
+    publisher_code: "springer", series: "Springer Advances in Industrial Control",
+    stage: "drafting", target_pages: 380,
+    abstract: "First-principles modelling and control of thermal energy conversion: boilers, gasifiers, digesters, with worked-out PID/MPC examples.",
+    keywords: ["process control", "MPC", "PID", "energy conversion"],
+    editor_ids: ["me"], contributor_ids: ["me", "u1", "u2"],
+    project_id: "prj-wte-boilers", cover_color: "#0a84ff",
+    target_pubdate: "2027-Q2", updated_at: "2026-04-28T10:00:00Z",
+  },
+  {
+    id: "bk-05", code: "Book-05", title: "Sustainable Aviation Fuels: Pathways and Policy",
+    publisher_code: "elsevier", series: "Elsevier Reference Module in Earth Systems",
+    stage: "outline", target_pages: 320,
+    abstract: "Comprehensive review of SAF production routes (HEFA, ATJ, FT, pyrolysis) with regulatory and certification context.",
+    keywords: ["SAF", "biofuels", "aviation", "policy", "ICAO CORSIA"],
+    editor_ids: ["me", "u2"], contributor_ids: ["me", "u2", "u4"],
+    project_id: "prj-biofuels", cover_color: "#f59e0b",
+    target_pubdate: "2027-Q4", updated_at: "2026-04-22T11:30:00Z",
+  },
+  {
+    id: "bk-06", code: "Book-06", title: "Anaerobic Digestion: Theory and Industrial Practice",
+    publisher_code: "springer", series: "Springer Green Energy and Technology",
+    stage: "drafting", target_pages: 450,
+    abstract: "Anaerobic digestion fundamentals — microbiology, kinetics, reactor design — with industrial case studies from Southeast Asia.",
+    keywords: ["anaerobic digestion", "biogas", "MSW", "leachate", "kinetics"],
+    editor_ids: ["me", "u4"], contributor_ids: ["me", "u4"],
+    project_id: "prj-biofuels", cover_color: "#f59e0b",
+    target_pubdate: "2027-Q1", updated_at: "2026-04-26T09:45:00Z",
+  },
+  {
+    id: "bk-07", code: "Book-07", title: "Activated Carbon and Biochar Technologies",
+    publisher_code: "elsevier", series: "Elsevier Series in Environmental Materials",
+    stage: "drafting", target_pages: 360,
+    abstract: "Production, characterization, and applications of activated carbon and biochar from tropical biomass.",
+    keywords: ["activated carbon", "biochar", "adsorption", "biomass"],
+    editor_ids: ["me", "u3"], contributor_ids: ["me", "u3"],
+    project_id: "prj-biomass-psu", cover_color: "#a855f7",
+    target_pubdate: "2027-Q2", updated_at: "2026-04-24T14:00:00Z",
+  },
+  {
+    id: "bk-08", code: "Book-08", title: "Acid Gas Removal in Industrial Flue Gas",
+    publisher_code: "springer", series: "Springer Briefs in Energy",
+    stage: "review", target_pages: 180,
+    abstract: "Concise reference on dry, semi-dry, and wet acid gas removal, focusing on biomass and WtE applications.",
+    keywords: ["flue gas", "acid gas", "lime injection", "scrubber"],
+    editor_ids: ["me", "u3"], contributor_ids: ["me", "u3"],
+    project_id: "prj-biomass-psu", cover_color: "#a855f7",
+    target_pubdate: "2026-Q3", updated_at: "2026-04-27T11:15:00Z",
+  },
+  {
+    id: "bk-09", code: "Book-09", title: "Hyperscale Data Center Energy Engineering",
+    subtitle: "Cooling, power, and sustainability for tropical climates",
+    publisher_code: "elsevier", series: "Elsevier Series in Sustainable Computing",
+    stage: "drafting", target_pages: 420,
+    abstract: "End-to-end energy engineering of tropical hyperscale data centers — cooling architectures, PUE optimization, and renewable integration.",
+    keywords: ["data center", "cooling", "PUE", "tropical", "sustainability"],
+    editor_ids: ["me", "u5"], contributor_ids: ["me", "u5"],
+    project_id: "prj-data-center", cover_color: "#ec4899",
+    target_pubdate: "2027-Q1", github_repo_url: "https://github.com/lawi/book-09-data-center",
+    updated_at: "2026-04-29T16:30:00Z",
+  },
+  {
+    id: "bk-10", code: "Book-10", title: "Small Modular Reactors for Industrial Energy",
+    publisher_code: "springer", series: "Springer Lecture Notes in Energy",
+    stage: "outline", target_pages: 290,
+    abstract: "Techno-economic and regulatory perspectives on SMR deployment for data centers and industrial process heat.",
+    keywords: ["SMR", "nuclear", "industrial heat", "data center"],
+    editor_ids: ["me", "u5"], contributor_ids: ["me", "u5"],
+    project_id: "prj-data-center", cover_color: "#ec4899",
+    target_pubdate: "2027-Q4", updated_at: "2026-04-21T13:00:00Z",
+  },
+  {
+    id: "bk-11", code: "Book-11", title: "Wood Pellet Manufacturing and Quality Control",
+    publisher_code: "elsevier", series: "Elsevier Series in Bioenergy",
+    stage: "drafting", target_pages: 340,
+    abstract: "Pellet mill operation, NIR-based quality assurance, and ISO 17225 compliance for industrial-scale wood pellet production.",
+    keywords: ["wood pellet", "ISO 17225", "NIR", "quality control"],
+    editor_ids: ["me", "u2"], contributor_ids: ["me", "u2", "u7"],
+    project_id: "prj-ai-biomass", cover_color: "#22c55e",
+    target_pubdate: "2027-Q2", updated_at: "2026-04-23T08:00:00Z",
+  },
+  {
+    id: "bk-12", code: "Book-12", title: "MATLAB/Simulink for Energy Systems Engineers",
+    subtitle: "Hands-on labs and case studies",
+    publisher_code: "elsevier", series: "Elsevier Practical Guides",
+    stage: "drafting", target_pages: 510,
+    abstract: "Self-paced MATLAB/Simulink companion: 40+ labs covering combustion, control, optimization, and ML for energy applications.",
+    keywords: ["MATLAB", "Simulink", "labs", "education", "energy"],
+    editor_ids: ["me"], contributor_ids: ["me", "u6"],
+    project_id: "prj-ai-biomass", cover_color: "#22c55e",
+    target_pubdate: "2027-Q3", github_repo_url: "https://github.com/lawi/book-12-matlab-energy",
+    updated_at: "2026-04-30T19:00:00Z",
+  },
+  {
+    id: "bk-13", code: "Book-13", title: "Corrosion in Waste-to-Energy Boilers",
+    publisher_code: "springer", series: "Springer Tracts in Materials",
+    stage: "review", target_pages: 280,
+    abstract: "Mechanisms, monitoring, and mitigation of high-temperature corrosion in WtE superheater tubes.",
+    keywords: ["corrosion", "WtE", "superheater", "Inconel", "high-temperature"],
+    editor_ids: ["me", "u1"], contributor_ids: ["me", "u1"],
+    project_id: "prj-wte-boilers", cover_color: "#0a84ff",
+    target_pubdate: "2026-Q4", updated_at: "2026-04-28T12:30:00Z",
+  },
+  {
+    id: "bk-14", code: "Book-14", title: "Project Management for Energy Engineering Projects",
+    subtitle: "CPM, PERT, S-Curve, and EPC contract practice",
+    publisher_code: "springer", series: "Springer Project Management",
+    stage: "outline", target_pages: 360,
+    abstract: "Practical project management for EPC energy projects — scheduling (CPM/PERT), earned-value (S-Curve), risk, and EPC contract administration.",
+    keywords: ["project management", "CPM", "PERT", "S-curve", "EPC"],
+    editor_ids: ["me"], contributor_ids: ["me"],
+    project_id: "prj-wte-boilers", cover_color: "#0a84ff",
+    target_pubdate: "2028-Q1", updated_at: "2026-04-19T10:00:00Z",
+  },
+  {
+    id: "bk-15", code: "Book-15", title: "Tropical Climate Considerations in Renewable Energy",
+    publisher_code: "elsevier", series: "Elsevier Series on Climate Adaptation",
+    stage: "outline", target_pages: 300,
+    abstract: "How tropical climate (high humidity, ambient ≥ 30°C, monsoon) shapes design choices in solar, wind, biomass, and storage systems.",
+    keywords: ["tropical climate", "renewable energy", "Southeast Asia", "design"],
+    editor_ids: ["me", "u3"], contributor_ids: ["me", "u3", "u4", "u5"],
+    project_id: "prj-biomass-psu", cover_color: "#a855f7",
+    target_pubdate: "2028-Q2", updated_at: "2026-04-18T14:30:00Z",
+  },
+];
+
+export const bookChapters: BookChapter[] = books.flatMap((b) => {
+  const chapterTemplates = [
+    "Introduction and historical context",
+    "Fundamentals and governing equations",
+    "Materials, equipment, and instrumentation",
+    "Modelling and simulation approaches",
+    "Case study: industrial deployment",
+    "Performance metrics and benchmarks",
+    "Regulatory and standards landscape",
+    "Future outlook and open problems",
+  ];
+  return chapterTemplates.slice(0, 5 + (b.id.charCodeAt(b.id.length - 1) % 4)).map((title, i) => ({
+    id: `${b.id}-ch${i + 1}`,
+    book_id: b.id,
+    number: i + 1,
+    title,
+    lead_author_id: b.contributor_ids[i % b.contributor_ids.length],
+    status:
+      b.stage === "outline" ? "outline" :
+      b.stage === "drafting" ? (i < 2 ? "complete" : i < 4 ? "drafting" : "outline") :
+      b.stage === "review" ? "in_review" :
+      b.stage === "revise" ? "in_review" :
+      "final",
+    page_count: 30 + (i * 7) % 25,
+    word_count: 8000 + (i * 1100) % 4000,
+  }));
+});
+
+export const bookById = (id: string) => books.find((b) => b.id === id);
+export const chaptersForBook = (bookId: string) => bookChapters.filter((c) => c.book_id === bookId);
+export const editorsOfBook = (bookId: string) =>
+  bookById(bookId)?.editor_ids.map(userById).filter(Boolean) as User[] ?? [];
+export const contributorsOfBook = (bookId: string) =>
+  bookById(bookId)?.contributor_ids.map(userById).filter(Boolean) as User[] ?? [];
+export const booksForProgramme = (programmeId: string) =>
+  books.filter((b) => b.project_id === programmeId);
+
+// Programmes — meta info for org chart and dashboard
+export type Programme = {
+  id: string; name: string; lead_id: string; lead_university: string;
+  description: string; color: string;
+};
+
+export const programmes: Programme[] = [
+  { id: "prj-wte-boilers", name: "WTE Boilers",                  lead_id: "u1", lead_university: "UM",    description: "Corrosion mitigation + predictive maintenance for waste-to-energy boilers", color: "#0a84ff" },
+  { id: "prj-ai-biomass",  name: "AI for Biomass",               lead_id: "u2", lead_university: "KKU",   description: "Digital twins, RL control, and NIR-based quality assurance for biomass power", color: "#22c55e" },
+  { id: "prj-biofuels",    name: "Biofuels & Biogas",            lead_id: "u4", lead_university: "KMUTT", description: "SAF from plastic pyrolysis, biogas from leachate and MSW",                  color: "#f59e0b" },
+  { id: "prj-biomass-psu", name: "PSU Biomass Programme",        lead_id: "u3", lead_university: "PSU",   description: "Activated carbon, biochar, and lime sorbents from southern biomass",         color: "#a855f7" },
+  { id: "prj-data-center", name: "Tropical Data Center Energy",  lead_id: "u5", lead_university: "KMITL", description: "Cooling strategies + SMR feasibility for hyperscale tropical data centers",  color: "#ec4899" },
+];
+
+export const programmeById = (id: string) => programmes.find((p) => p.id === id);
+export const papersForProgramme = (id: string) => papers.filter((p) => p.project_id === id);
+
+// Lookup helpers
+export const universityByCode = (code: string) => universities.find((u) => u.code === code);
+export const publisherByCode  = (code: string) => publishers.find((p) => p.code === code);
+export const userById         = (id: string)   => users.find((u) => u.id === id);
+export const paperById        = (id: string)   => papers.find((p) => p.id === id);
+export const docsForPaper     = (paperId: string) => documents.filter((d) => d.paper_id === paperId);
+export const commentsForPaper = (paperId: string) => comments.filter((c) => c.paper_id === paperId);
+export const commentsForBook  = (bookId: string)  => comments.filter((c) => c.book_id  === bookId);
+export const tasksForProject  = (projectId: string) => tasks.filter((t) => t.project_id === projectId);
+export const authorsOfPaper   = (paperId: string) =>
+  paperById(paperId)?.author_ids.map(userById).filter(Boolean) as User[] ?? [];
