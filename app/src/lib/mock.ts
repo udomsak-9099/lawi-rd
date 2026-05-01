@@ -29,6 +29,15 @@ export type Author = {
   is_corresponding?: boolean;
 };
 
+export type PaperSection = {
+  title: string;
+  body?: string;
+  items?: string[];
+  equations?: { label: string; expression: string }[];
+  highlights?: { label: string; value: string; unit?: string }[];
+  source?: string;     // e.g. citation note "H. Ding et al."
+};
+
 export type Paper      = {
   id: string; code: string; title: string; lead_university: string;
   publisher_code: "elsevier" | "springer" | "mdpi" | "wiley";
@@ -40,6 +49,11 @@ export type Paper      = {
   authors: Author[];
   project_id: string;
   updated_at: string;
+  // Optional structured content (objectives, methodology, results, future work)
+  sections?: PaperSection[];
+  // Optional bibliographic / project-id metadata
+  matric_no?: string;
+  source_attachment?: string;   // path to original pptx/docx
 };
 
 // Backward-compat helper for places that just need IDs.
@@ -358,6 +372,65 @@ export const papers: Paper[] = [
       { user_id: "u1", project_role: "advisor", order: 3, is_corresponding: true },  // Poo Balan — Advisor (lecturer per pptx) + corresponding
     ],
     project_id: project_ids["wte-boilers"], updated_at: "2026-05-01T08:00:00Z",
+    matric_no: "24207057",
+    source_attachment: "24207057_TeeMeiKee.pptx",
+    sections: [
+      {
+        title: "Introduction",
+        body:
+          "Municipal Solid Waste (MSW) generation is increasing rapidly, creating demand for a robust Waste-to-Energy (WtE) management system to handle the growing load. A digital twin — a real-time virtual replica of a physical system that simulates and predicts the outcome of MSW incineration plants — serves as the foundation for that management system.",
+      },
+      {
+        title: "Problem Statement",
+        items: [
+          "Lack of a control-oriented physics-based model calibrated for tropical MSW characteristics: existing CFD models are too computationally expensive for real-time control, and data-driven models lack physical interpretability.",
+          "Absence of an integrated digital-twin framework: no vendor currently offers a unified solution that combines a physics-based MIMO model, an uncertainty-quantification (UQ) layer, and digital-twin development into a single cohesive framework for moving-grate MSW incineration.",
+        ],
+      },
+      {
+        title: "Objectives",
+        items: [
+          "Develop the governing equations and a MIMO dynamic framework for the four-zone moving-grate combustion process, incorporating thermodynamic, mass-balance, heat-transfer, and chemical-kinetic sub-models.",
+          "Implement and validate the physics-based dynamic model in MATLAB/Simulink, generating a simulation dataset through systematic variation of operating parameters via Latin Hypercube Sampling.",
+          "Construct a digital-twin prototype integrating the validated physics-based model and the uncertainty-quantification layer, demonstrating its capability for combustion prediction and operational optimization at the Nonthaburi WtE Plant.",
+        ],
+      },
+      {
+        title: "Methodology",
+        body:
+          "A four-zone moving-grate model is built up from first principles. Mass and energy balances are written for each zone; chemical kinetics describe drying, devolatilization, char combustion, and gas-phase reactions. The MIMO dynamic system is integrated in MATLAB/Simulink. Latin Hypercube Sampling drives parametric sweeps over the operating envelope to generate the simulation dataset used for validation and UQ.",
+        equations: [
+          { label: "Material balance",  expression: "ΣṁIN = ΣṁOUT + dM/dt    (per zone, per species)" },
+          { label: "Energy balance — input heat",  expression: "Qin  = ṁfuel·LHV + ṁair·hair + Qrad,wall" },
+          { label: "Energy balance — output heat", expression: "Qout = ṁsteam·(hsteam − hfeed) + Qloss,flue + Qloss,ash" },
+          { label: "Efficiency",                   expression: "η = (ṁsteam·Δh) / (ṁfuel·LHV)" },
+          { label: "Flue-gas O₂",                  expression: "yO2 = (ṁair·yO2,in − rO2,consumed) / ṁfluegas" },
+          { label: "Furnace temperature",          expression: "Tfurnace = f(Qin, Qout, Cp,gas, mass holdup)" },
+          { label: "Steam flow / generation",      expression: "ṁsteam = Q̇transferred / (hsteam − hfeed)" },
+        ],
+      },
+      {
+        title: "Key Results — Model Output",
+        body:
+          "Validated against the operating point published in H. Ding et al., the MATLAB/Simulink model reproduces the headline plant-level outputs to within engineering tolerance.",
+        highlights: [
+          { label: "Boiler efficiency",     value: "59.40", unit: "%" },
+          { label: "Primary air",           value: "30.00", unit: "kg/s" },
+          { label: "Secondary air",         value: "19.73", unit: "kg/s" },
+          { label: "Flue-gas O₂",           value: "16",    unit: "%" },
+          { label: "Main steam flow",       value: "47.36", unit: "kg/s" },
+          { label: "Total heat output",     value: "802,372.86", unit: "kWh" },
+        ],
+        source: "Benchmarked against H. Ding et al.",
+      },
+      {
+        title: "Future Work",
+        items: [
+          "Model tuning and refinement using real plant dimensions and field data instead of literature assumptions.",
+          "Model validation through Latin Hypercube Sampling, Monte Carlo simulation, Sobol' sensitivity analysis, and real-world operational data from the Nonthaburi WtE plant.",
+        ],
+      },
+    ],
   },
 ];
 
