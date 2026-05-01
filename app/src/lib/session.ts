@@ -33,7 +33,7 @@ export const useCurrentUser = (): User => {
 export const isEic = (user: User) => user.role === "eic" || user.role === "admin";
 
 export const canSeePaper = (user: User, paper: Paper) =>
-  isEic(user) || paper.author_ids.includes(user.id);
+  isEic(user) || paper.authors.some((a) => a.user_id === user.id);
 
 export const canSeeBook = (user: User, book: Book) =>
   isEic(user) ||

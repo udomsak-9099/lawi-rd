@@ -5,6 +5,30 @@
 export type University = { id: string; code: string; name: string; country: string };
 export type Publisher  = { id: string; code: string; name: string };
 export type User       = { id: string; full_name: string; email: string; university_code: string; affiliations?: string[]; role: string; avatar_color: string };
+export type ProjectRole =
+  | "lead"        // หัวหน้าโครงการ (Project Lead / corresponding PI)
+  | "advisor"     // อาจารย์ที่ปรึกษา (Advisor)
+  | "co_pi"       // Co-Principal Investigator
+  | "researcher"  // Researcher / co-author
+  | "student"     // Student researcher
+  | "external";   // External collaborator
+
+export const projectRoleLabel: Record<ProjectRole, string> = {
+  lead:       "Project Lead",
+  advisor:    "Advisor",
+  co_pi:      "Co-PI",
+  researcher: "Researcher",
+  student:    "Student",
+  external:   "External",
+};
+
+export type Author = {
+  user_id: string;
+  project_role: ProjectRole;
+  order: number;
+  is_corresponding?: boolean;
+};
+
 export type Paper      = {
   id: string; code: string; title: string; lead_university: string;
   publisher_code: "elsevier" | "springer" | "mdpi" | "wiley";
@@ -13,10 +37,13 @@ export type Paper      = {
   github_repo_url?: string;
   abstract: string;
   keywords: string[];
-  author_ids: string[];
+  authors: Author[];
   project_id: string;
   updated_at: string;
 };
+
+// Backward-compat helper for places that just need IDs.
+export const authorIds = (p: Paper): string[] => p.authors.map((a) => a.user_id);
 export type DocumentItem = {
   id: string; paper_id: string;
   category: "word" | "matlab" | "refs" | "figures" | "data" | "other";
@@ -119,7 +146,12 @@ export const papers: Paper[] = [
     github_repo_url: "https://github.com/lawi/paper-01-chlorine",
     abstract: "Investigates corrosion mechanisms in MSW combustion and evaluates Inconel cladding strategies under high-Cl flue gas environments.",
     keywords: ["chlorine corrosion", "WTE boiler", "Inconel 625", "MSW"],
-    author_ids: ["me", "u1"], project_id: project_ids["wte-boilers"], updated_at: "2026-04-28T09:30:00Z",
+    authors: [
+      { user_id: "me", project_role: "lead",       order: 1, is_corresponding: true },
+      { user_id: "u1", project_role: "advisor",    order: 2 },
+      { user_id: "u8", project_role: "researcher", order: 3 },
+    ],
+    project_id: project_ids["wte-boilers"], updated_at: "2026-04-28T09:30:00Z",
   },
   {
     id: "p-02", code: "Paper-02-UM", lead_university: "UM",
@@ -128,7 +160,11 @@ export const papers: Paper[] = [
     stage: "draft",
     abstract: "Couples CFD simulation with gradient-boosted regression to forecast tube wall thinning over 5-year horizons.",
     keywords: ["CFD", "machine learning", "WTE", "predictive maintenance"],
-    author_ids: ["me", "u1"], project_id: project_ids["wte-boilers"], updated_at: "2026-04-30T14:20:00Z",
+    authors: [
+      { user_id: "me", project_role: "lead",    order: 1, is_corresponding: true },
+      { user_id: "u1", project_role: "advisor", order: 2 },
+    ],
+    project_id: project_ids["wte-boilers"], updated_at: "2026-04-30T14:20:00Z",
   },
   {
     id: "p-03", code: "Paper-03-KKU", lead_university: "KKU",
@@ -138,7 +174,11 @@ export const papers: Paper[] = [
     github_repo_url: "https://github.com/lawi/paper-03-digital-twin",
     abstract: "Combines first-principles models with online sensor streams to maintain combustion efficiency across fuel variability.",
     keywords: ["digital twin", "biomass combustion", "Industry 4.0"],
-    author_ids: ["me", "u2"], project_id: project_ids["ai-biomass"], updated_at: "2026-04-25T11:00:00Z",
+    authors: [
+      { user_id: "me", project_role: "lead",    order: 1, is_corresponding: true },
+      { user_id: "u2", project_role: "advisor", order: 2 },
+    ],
+    project_id: project_ids["ai-biomass"], updated_at: "2026-04-25T11:00:00Z",
   },
   {
     id: "p-04", code: "Paper-04-KKU", lead_university: "KKU",
@@ -147,7 +187,11 @@ export const papers: Paper[] = [
     stage: "draft",
     abstract: "Catalytic pyrolysis route for jet-range hydrocarbons, with HDO upgrading and yield analysis under varied feedstock blends.",
     keywords: ["SAF", "pyrolysis", "plastic waste", "catalysis"],
-    author_ids: ["me", "u2"], project_id: project_ids["biofuels"], updated_at: "2026-04-29T08:15:00Z",
+    authors: [
+      { user_id: "me", project_role: "lead",    order: 1, is_corresponding: true },
+      { user_id: "u2", project_role: "advisor", order: 2 },
+    ],
+    project_id: project_ids["biofuels"], updated_at: "2026-04-29T08:15:00Z",
   },
   {
     id: "p-05", code: "Paper-05-KMUTT", lead_university: "KMUTT",
@@ -156,7 +200,11 @@ export const papers: Paper[] = [
     stage: "review",
     abstract: "Pilot-scale evaluation of leachate co-digestion with food waste; reports CH4 yield, VFA dynamics, and inhibitor thresholds.",
     keywords: ["biogas", "anaerobic digestion", "landfill leachate"],
-    author_ids: ["me", "u4"], project_id: project_ids["biofuels"], updated_at: "2026-04-27T16:00:00Z",
+    authors: [
+      { user_id: "me", project_role: "lead",    order: 1, is_corresponding: true },
+      { user_id: "u4", project_role: "advisor", order: 2 },
+    ],
+    project_id: project_ids["biofuels"], updated_at: "2026-04-27T16:00:00Z",
   },
   {
     id: "p-06", code: "Paper-06-KKU", lead_university: "KKU",
@@ -165,7 +213,11 @@ export const papers: Paper[] = [
     stage: "outline",
     abstract: "Online NIR-based moisture and ash prediction integrated with pellet mill PLC for closed-loop quality control.",
     keywords: ["wood pellet", "NIR", "process control"],
-    author_ids: ["me", "u2"], project_id: project_ids["ai-biomass"], updated_at: "2026-04-22T10:45:00Z",
+    authors: [
+      { user_id: "me", project_role: "lead",    order: 1, is_corresponding: true },
+      { user_id: "u2", project_role: "advisor", order: 2 },
+    ],
+    project_id: project_ids["ai-biomass"], updated_at: "2026-04-22T10:45:00Z",
   },
   {
     id: "p-07", code: "Paper-07-PSU", lead_university: "PSU",
@@ -174,7 +226,11 @@ export const papers: Paper[] = [
     stage: "draft",
     abstract: "Optimizes KOH activation of palm kernel shell PAC; benchmarks adsorption capacity for emerging organic contaminants.",
     keywords: ["activated carbon", "palm kernel shell", "PAC", "water treatment"],
-    author_ids: ["me", "u3"], project_id: project_ids["biomass-psu"], updated_at: "2026-04-26T13:20:00Z",
+    authors: [
+      { user_id: "me", project_role: "lead",    order: 1, is_corresponding: true },
+      { user_id: "u3", project_role: "advisor", order: 2 },
+    ],
+    project_id: project_ids["biomass-psu"], updated_at: "2026-04-26T13:20:00Z",
   },
   {
     id: "p-08", code: "Paper-08-PSU", lead_university: "PSU",
@@ -183,7 +239,11 @@ export const papers: Paper[] = [
     stage: "outline",
     abstract: "LCA-coupled techno-economic analysis of biochar deployment in southern Thailand rubber plantations.",
     keywords: ["biochar", "carbon sequestration", "rubberwood", "LCA"],
-    author_ids: ["me", "u3"], project_id: project_ids["biomass-psu"], updated_at: "2026-04-20T09:00:00Z",
+    authors: [
+      { user_id: "me", project_role: "lead",    order: 1, is_corresponding: true },
+      { user_id: "u3", project_role: "advisor", order: 2 },
+    ],
+    project_id: project_ids["biomass-psu"], updated_at: "2026-04-20T09:00:00Z",
   },
   {
     id: "p-09", code: "Paper-09-PSU", lead_university: "PSU",
@@ -192,7 +252,11 @@ export const papers: Paper[] = [
     stage: "draft",
     abstract: "Hydrated lime injection performance for HCl/SO2 capture; characterises sorbent utilisation across temperature windows.",
     keywords: ["flue gas treatment", "hydrated lime", "acid gas"],
-    author_ids: ["me", "u3"], project_id: project_ids["biomass-psu"], updated_at: "2026-04-24T15:10:00Z",
+    authors: [
+      { user_id: "me", project_role: "lead",    order: 1, is_corresponding: true },
+      { user_id: "u3", project_role: "advisor", order: 2 },
+    ],
+    project_id: project_ids["biomass-psu"], updated_at: "2026-04-24T15:10:00Z",
   },
   {
     id: "p-10", code: "Paper-10-KMITL", lead_university: "KMITL",
@@ -202,7 +266,11 @@ export const papers: Paper[] = [
     github_repo_url: "https://github.com/lawi/paper-10-data-center",
     abstract: "Compares free-cooling, evaporative, and immersion cooling approaches for AI workloads in 30+°C ambient climates.",
     keywords: ["data center", "cooling", "PUE", "tropical climate"],
-    author_ids: ["me", "u5"], project_id: project_ids["data-center"], updated_at: "2026-04-29T11:40:00Z",
+    authors: [
+      { user_id: "me", project_role: "lead",    order: 1, is_corresponding: true },
+      { user_id: "u5", project_role: "advisor", order: 2 },
+    ],
+    project_id: project_ids["data-center"], updated_at: "2026-04-29T11:40:00Z",
   },
   {
     id: "p-11", code: "Paper-11-UM", lead_university: "UM",
@@ -212,7 +280,11 @@ export const papers: Paper[] = [
     github_repo_url: "https://github.com/lawi/paper-11-ai-combustion",
     abstract: "Reinforcement-learning controller for primary/secondary air ratio, demonstrating 3.2% efficiency gain in 18-MW plant.",
     keywords: ["reinforcement learning", "combustion control", "biomass"],
-    author_ids: ["me", "u1"], project_id: project_ids["ai-biomass"], updated_at: "2026-04-30T18:05:00Z",
+    authors: [
+      { user_id: "me", project_role: "lead",    order: 1, is_corresponding: true },
+      { user_id: "u1", project_role: "advisor", order: 2 },
+    ],
+    project_id: project_ids["ai-biomass"], updated_at: "2026-04-30T18:05:00Z",
   },
   {
     id: "p-12", code: "Paper-12-UM", lead_university: "UM",
@@ -221,7 +293,11 @@ export const papers: Paper[] = [
     stage: "draft",
     abstract: "Bayesian-optimized digester operating parameters; ANN proxy model accelerates Monte Carlo uncertainty quantification.",
     keywords: ["biogas", "Bayesian optimization", "MSW", "ANN"],
-    author_ids: ["me", "u1"], project_id: project_ids["biofuels"], updated_at: "2026-04-28T07:50:00Z",
+    authors: [
+      { user_id: "me", project_role: "lead",    order: 1, is_corresponding: true },
+      { user_id: "u1", project_role: "advisor", order: 2 },
+    ],
+    project_id: project_ids["biofuels"], updated_at: "2026-04-28T07:50:00Z",
   },
   {
     id: "p-13", code: "Paper-13-KMITL", lead_university: "KMITL",
@@ -230,7 +306,11 @@ export const papers: Paper[] = [
     stage: "outline",
     abstract: "Evaluates pairing 300-MW SMR with hyperscale data centers; LCOE, regulatory pathway, and grid-isolation tradeoffs.",
     keywords: ["SMR", "data center", "techno-economic", "energy security"],
-    author_ids: ["me", "u5"], project_id: project_ids["data-center"], updated_at: "2026-04-21T14:30:00Z",
+    authors: [
+      { user_id: "me", project_role: "lead",    order: 1, is_corresponding: true },
+      { user_id: "u5", project_role: "advisor", order: 2 },
+    ],
+    project_id: project_ids["data-center"], updated_at: "2026-04-21T14:30:00Z",
   },
   {
     id: "p-14", code: "Paper-14-LAWI", lead_university: "LAWI",
@@ -240,7 +320,11 @@ export const papers: Paper[] = [
     github_repo_url: "https://github.com/lawi/paper-14-co2-mineral",
     abstract: "Direct mineralization of CO2 with calcium silicate slag at 80°C; reports kinetics, sequestration capacity, and downstream cement utilization.",
     keywords: ["CO2 capture", "mineralization", "cement", "decarbonization"],
-    author_ids: ["me", "u8"], project_id: project_ids["co2"], updated_at: "2026-04-30T10:00:00Z",
+    authors: [
+      { user_id: "me", project_role: "lead",       order: 1, is_corresponding: true },
+      { user_id: "u8", project_role: "researcher", order: 2 },
+    ],
+    project_id: project_ids["co2"], updated_at: "2026-04-30T10:00:00Z",
   },
   {
     id: "p-15", code: "Paper-15-LAWI", lead_university: "LAWI",
@@ -249,7 +333,11 @@ export const papers: Paper[] = [
     stage: "outline",
     abstract: "Process simulation and LCOE analysis of CO2-to-MeOH plants powered by tropical solar and biomass hydrogen, benchmarking against grey methanol.",
     keywords: ["CO2 utilization", "methanol", "green hydrogen", "techno-economic"],
-    author_ids: ["me", "u8"], project_id: project_ids["co2"], updated_at: "2026-04-26T09:30:00Z",
+    authors: [
+      { user_id: "me", project_role: "lead",       order: 1, is_corresponding: true },
+      { user_id: "u8", project_role: "researcher", order: 2 },
+    ],
+    project_id: project_ids["co2"], updated_at: "2026-04-26T09:30:00Z",
   },
 ];
 
@@ -550,4 +638,14 @@ export const commentsForPaper = (paperId: string) => comments.filter((c) => c.pa
 export const commentsForBook  = (bookId: string)  => comments.filter((c) => c.book_id  === bookId);
 export const tasksForProject  = (projectId: string) => tasks.filter((t) => t.project_id === projectId);
 export const authorsOfPaper   = (paperId: string) =>
-  paperById(paperId)?.author_ids.map(userById).filter(Boolean) as User[] ?? [];
+  (paperById(paperId)?.authors ?? [])
+    .slice().sort((a, b) => a.order - b.order)
+    .map((a) => userById(a.user_id))
+    .filter(Boolean) as User[];
+
+export type AuthorWithUser = Author & { user: User };
+export const paperAuthorsWithRoles = (paperId: string): AuthorWithUser[] =>
+  (paperById(paperId)?.authors ?? [])
+    .slice().sort((a, b) => a.order - b.order)
+    .map((a) => ({ ...a, user: userById(a.user_id)! }))
+    .filter((x) => x.user);

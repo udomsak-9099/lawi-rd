@@ -16,7 +16,7 @@ export default function PublicationsScreen() {
   // For EIC: show items they're personally on (not the entire library)
   // For other users: same — visiblePapers already returns only items they're listed on
   const myPapers = isEic(me)
-    ? visiblePapers(me).filter((p) => p.author_ids.includes(me.id))
+    ? visiblePapers(me).filter((p) => p.authors.some((a) => a.user_id === me.id))
     : visiblePapers(me);
   const myBooks = isEic(me)
     ? visibleBooks(me).filter((b) => b.editor_ids.includes(me.id) || b.contributor_ids.includes(me.id))

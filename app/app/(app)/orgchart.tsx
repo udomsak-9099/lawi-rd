@@ -20,7 +20,7 @@ export default function OrgChartScreen() {
 
   const stats = useMemo(() => {
     const allAuthorIds = new Set<string>();
-    papers.forEach((p) => p.author_ids.forEach((id) => allAuthorIds.add(id)));
+    papers.forEach((p) => p.authors.forEach((a) => allAuthorIds.add(a.user_id)));
     books.forEach((b) => [...b.editor_ids, ...b.contributor_ids].forEach((id) => allAuthorIds.add(id)));
     return {
       researchers: allAuthorIds.size,
@@ -124,7 +124,7 @@ function ProgrammeNode({
 }: { programme: typeof allProgrammes[number]; papers: Paper[]; books: Book[]; expanded: boolean; onToggle: () => void }) {
   const lead = userById(programme.lead_id);
   const teamIds = new Set<string>();
-  ps.forEach((p) => p.author_ids.forEach((id) => teamIds.add(id)));
+  ps.forEach((p) => p.authors.forEach((a) => teamIds.add(a.user_id)));
   bs.forEach((b) => [...b.editor_ids, ...b.contributor_ids].forEach((id) => teamIds.add(id)));
   const team = [...teamIds].map(userById).filter(Boolean) as User[];
 
@@ -250,7 +250,7 @@ function PaperLeaf({ paper }: { paper: Paper }) {
 function MatrixView({ me, programmes, papers, books }: ChartProps) {
   const everyone = useMemo(() => {
     const ids = new Set<string>();
-    papers.forEach((p) => p.author_ids.forEach((a) => ids.add(a)));
+    papers.forEach((p) => p.authors.forEach((a) => ids.add(a.user_id)));
     books.forEach((b) => [...b.editor_ids, ...b.contributor_ids].forEach((a) => ids.add(a)));
     return [...ids].map(userById).filter(Boolean) as User[];
   }, [papers, books]);
@@ -264,7 +264,7 @@ function MatrixView({ me, programmes, papers, books }: ChartProps) {
       const cur = inner.get(pid);
       inner.set(pid, cur === undefined ? kind : cur === kind ? kind : "both");
     };
-    for (const p of papers) for (const a of p.author_ids) note(a, p.project_id, "paper");
+    for (const p of papers) for (const a of p.authors) note(a.user_id, p.project_id, "paper");
     for (const b of books)  for (const a of [...b.editor_ids, ...b.contributor_ids]) note(a, b.project_id, "book");
     return map;
   }, [papers, books]);

@@ -3,7 +3,8 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, Linking } fro
 import { useLocalSearchParams, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import {
-  paperById, authorsOfPaper, docsForPaper, commentsForPaper, userById,
+  paperById, authorsOfPaper, paperAuthorsWithRoles, projectRoleLabel,
+  docsForPaper, commentsForPaper, userById,
   tasksForProject, universityByCode, publisherByCode, type DocumentItem,
 } from "@/lib/mock";
 import { useCurrentUser, canSeePaper } from "@/lib/session";
@@ -34,6 +35,7 @@ export default function PaperDetail() {
   );
 
   const auths = authorsOfPaper(paper.id);
+  const authorsWithRoles = paperAuthorsWithRoles(paper.id);
   const docs = docsForPaper(paper.id);
   const comm = commentsForPaper(paper.id);
   const tasks = tasksForProject(paper.project_id);
@@ -82,12 +84,16 @@ export default function PaperDetail() {
 
             <Card style={{ marginTop: theme.spacing.md }}>
               <Text style={s.h3}>Authors</Text>
-              {auths.map((a) => (
-                <View key={a.id} style={s.authorRow}>
-                  <Avatar name={a.full_name} color={a.avatar_color} size={36} />
+              {authorsWithRoles.map((a) => (
+                <View key={a.user_id} style={s.authorRow}>
+                  <Avatar name={a.user.full_name} color={a.user.avatar_color} size={36} />
                   <View style={{ flex: 1 }}>
-                    <Text style={s.authorName}>{a.full_name}</Text>
-                    <Text style={s.authorMeta}>{a.role} · {a.university_code}</Text>
+                    <Text style={s.authorName}>{a.user.full_name}</Text>
+                    <Text style={s.authorMeta}>{a.user.university_code}{a.user.affiliations?.length ? ` · ${a.user.affiliations.join(" · ")}` : ""}</Text>
+                  </View>
+                  <View style={{ alignItems: "flex-end", gap: 4 }}>
+                    <Badge text={projectRoleLabel[a.project_role]} tone={a.project_role === "lead" ? "primary" : "neutral"} />
+                    {a.is_corresponding && <Text style={s.correspondingText}>corresponding</Text>}
                   </View>
                 </View>
               ))}
@@ -270,6 +276,7 @@ const s = StyleSheet.create({
   authorRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
   authorName: { ...theme.font.body, fontWeight: "600", color: theme.colors.text },
   authorMeta: { ...theme.font.small, color: theme.colors.textMuted },
+  correspondingText: { ...theme.font.small, color: theme.colors.textMuted, fontSize: 10 },
 
   metricsTop: { flexDirection: "row", justifyContent: "space-between", marginBottom: 6 },
 
