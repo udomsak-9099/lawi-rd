@@ -81,6 +81,7 @@ export const universities: University[] = [
   { id: "u-kmutt", code: "KMUTT", name: "King Mongkut's University of Technology Thonburi",   country: "TH" },
   { id: "u-psu",   code: "PSU",   name: "Prince of Songkla University",                       country: "TH" },
   { id: "u-utcc",  code: "UTCC",  name: "University of the Thai Chamber of Commerce",         country: "TH" },
+  { id: "u-lawi",  code: "LAWI",  name: "LAWI Research Lab",                                  country: "TH" },
 ];
 
 export const publishers: Publisher[] = [
@@ -97,6 +98,7 @@ export const users: User[] = [
   { id: "u3",  full_name: "Arkom Palamanit",       email: "arkom@psu.ac.th",   university_code: "PSU",   role: "pi",         avatar_color: "#f59e0b" },
   { id: "u4",  full_name: "Piyabutr Wanichpongpan",email: "piya@kmutt.ac.th",  university_code: "KMUTT", role: "pi",         avatar_color: "#a855f7" },
   { id: "u5",  full_name: "Montri Wiboonrat",  email: "montri@kmitl.ac.th",university_code: "KMITL", role: "pi",         avatar_color: "#ec4899" },
+  { id: "u8",  full_name: "Krishnathas Piruthvi", email: "krishnathas@lawi.org", university_code: "LAWI", secondary_affiliation: "CO2", role: "pi", avatar_color: "#06b6d4" },
 ];
 
 const project_ids = {
@@ -105,6 +107,7 @@ const project_ids = {
   "biofuels":      "prj-biofuels",
   "biomass-psu":   "prj-biomass-psu",
   "data-center":   "prj-data-center",
+  "co2":           "prj-co2",
 };
 
 export const papers: Paper[] = [
@@ -228,6 +231,25 @@ export const papers: Paper[] = [
     abstract: "Evaluates pairing 300-MW SMR with hyperscale data centers; LCOE, regulatory pathway, and grid-isolation tradeoffs.",
     keywords: ["SMR", "data center", "techno-economic", "energy security"],
     author_ids: ["me", "u5"], project_id: project_ids["data-center"], updated_at: "2026-04-21T14:30:00Z",
+  },
+  {
+    id: "p-14", code: "Paper-14-LAWI", lead_university: "LAWI",
+    title: "Mineralization-Based Carbon Capture from Cement Flue Gas",
+    publisher_code: "elsevier", target_journal: "Chemical Engineering Journal",
+    stage: "draft",
+    github_repo_url: "https://github.com/lawi/paper-14-co2-mineral",
+    abstract: "Direct mineralization of CO2 with calcium silicate slag at 80°C; reports kinetics, sequestration capacity, and downstream cement utilization.",
+    keywords: ["CO2 capture", "mineralization", "cement", "decarbonization"],
+    author_ids: ["me", "u8"], project_id: project_ids["co2"], updated_at: "2026-04-30T10:00:00Z",
+  },
+  {
+    id: "p-15", code: "Paper-15-LAWI", lead_university: "LAWI",
+    title: "CO2-to-Methanol via Renewable Hydrogen: Techno-Economics for Tropical ASEAN",
+    publisher_code: "springer", target_journal: "Applied Energy",
+    stage: "outline",
+    abstract: "Process simulation and LCOE analysis of CO2-to-MeOH plants powered by tropical solar and biomass hydrogen, benchmarking against grey methanol.",
+    keywords: ["CO2 utilization", "methanol", "green hydrogen", "techno-economic"],
+    author_ids: ["me", "u8"], project_id: project_ids["co2"], updated_at: "2026-04-26T09:30:00Z",
   },
 ];
 
@@ -439,6 +461,28 @@ export const books: Book[] = [
     project_id: "prj-biomass-psu", cover_color: "#a855f7",
     target_pubdate: "2028-Q2", updated_at: "2026-04-18T14:30:00Z",
   },
+  {
+    id: "bk-16", code: "Book-16", title: "Carbon Capture, Utilization, and Storage: Engineering Foundations",
+    subtitle: "From point-source capture to mineralization and CO2-to-fuels",
+    publisher_code: "elsevier", series: "Elsevier Series on Climate Engineering",
+    stage: "drafting", target_pages: 480,
+    abstract: "Covers absorption, adsorption, membrane, and mineralization routes plus downstream utilization (fuels, polymers, building materials).",
+    keywords: ["CCUS", "carbon capture", "utilization", "storage", "mineralization"],
+    editor_ids: ["me", "u8"], contributor_ids: ["me", "u8"],
+    project_id: "prj-co2", cover_color: "#06b6d4",
+    target_pubdate: "2027-Q2", github_repo_url: "https://github.com/lawi/book-16-ccus",
+    updated_at: "2026-04-29T13:00:00Z",
+  },
+  {
+    id: "bk-17", code: "Book-17", title: "CO2-to-Chemicals: Catalysts, Reactors, and Process Integration",
+    publisher_code: "springer", series: "Springer Lecture Notes in Chemical Engineering",
+    stage: "outline", target_pages: 360,
+    abstract: "Catalytic conversion of CO2 to methanol, formic acid, urea, and olefins; reactor design and integration with renewable hydrogen.",
+    keywords: ["CO2 utilization", "catalysis", "methanol", "green hydrogen"],
+    editor_ids: ["me", "u8"], contributor_ids: ["me", "u8"],
+    project_id: "prj-co2", cover_color: "#06b6d4",
+    target_pubdate: "2027-Q4", updated_at: "2026-04-22T11:00:00Z",
+  },
 ];
 
 export const bookChapters: BookChapter[] = books.flatMap((b) => {
@@ -490,6 +534,7 @@ export const programmes: Programme[] = [
   { id: "prj-biofuels",    name: "Biofuels & Biogas",            lead_id: "u4", lead_university: "KMUTT", description: "SAF from plastic pyrolysis, biogas from leachate and MSW",                  color: "#f59e0b" },
   { id: "prj-biomass-psu", name: "PSU Biomass Programme",        lead_id: "u3", lead_university: "PSU",   description: "Activated carbon, biochar, and lime sorbents from southern biomass",         color: "#a855f7" },
   { id: "prj-data-center", name: "Tropical Data Center Energy",  lead_id: "u5", lead_university: "KMITL", description: "Cooling strategies + SMR feasibility for hyperscale tropical data centers",  color: "#ec4899" },
+  { id: "prj-co2",         name: "CO2 Capture & Utilization",     lead_id: "u8", lead_university: "LAWI",  description: "Carbon capture, mineralization, and CO2-to-fuels pathways for industrial decarbonization",  color: "#06b6d4" },
 ];
 
 export const programmeById = (id: string) => programmes.find((p) => p.id === id);

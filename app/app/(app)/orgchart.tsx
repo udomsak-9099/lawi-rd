@@ -4,7 +4,7 @@ import { Link, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import {
   programmes as allProgrammes, papers as allPapers, books as allBooks,
-  users, userById, universityByCode,
+  users, userById, universityByCode, authorsOfPaper,
   type User, type Paper, type Book,
 } from "@/lib/mock";
 import { useCurrentUser, visiblePapers, visibleBooks, visibleProgrammes, isEic } from "@/lib/session";
