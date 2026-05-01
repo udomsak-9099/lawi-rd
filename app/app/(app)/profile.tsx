@@ -3,20 +3,22 @@ import { Link } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { users, universityByCode, papers, books } from "@/lib/mock";
+import { useSession, useCurrentUser, isEic, visiblePapers, visibleBooks } from "@/lib/session";
 import { Avatar, Badge, Button, Card, SectionHeader } from "@/components/ui";
 import { theme } from "@/lib/theme";
 
 export default function ProfileScreen() {
-  const me = users.find((u) => u.id === "me")!;
+  const me = useCurrentUser();
+  const { userId, setUserId } = useSession();
   const [zoteroAuto, setZoteroAuto] = useState(true);
   const [mendeleyMirror, setMendeleyMirror] = useState(true);
   const [matlabFallback, setMatlabFallback] = useState(false);
   const [notifyOnComment, setNotifyOnComment] = useState(true);
 
-  const myPapers = papers.filter((p) => p.author_ids.includes("me"));
-  const myBooks  = books.filter((b) => b.editor_ids.includes("me") || b.contributor_ids.includes("me"));
-  const editingCount   = books.filter((b) => b.editor_ids.includes("me")).length;
-  const contributingCount = books.filter((b) => b.contributor_ids.includes("me") && !b.editor_ids.includes("me")).length;
+  const myPapers = visiblePapers(me);
+  const myBooks  = visibleBooks(me);
+  const editingCount   = myBooks.filter((b) => b.editor_ids.includes(me.id)).length;
+  const contributingCount = myBooks.filter((b) => b.contributor_ids.includes(me.id) && !b.editor_ids.includes(me.id)).length;
 
   return (
     <ScrollView style={s.container} contentContainerStyle={{ padding: theme.spacing.lg, paddingBottom: 32 }}>
@@ -32,6 +34,29 @@ export default function ProfileScreen() {
               {me.secondary_affiliation && <Badge text={me.secondary_affiliation} tone="primary" />}
             </View>
           </View>
+        </View>
+      </Card>
+
+      <SectionHeader title="View as" />
+      <Card style={{ marginBottom: theme.spacing.md }}>
+        <Text style={s.viewAsHint}>
+          Switch persona to see what each user can access. EIC sees everything;
+          researchers see only papers and books they're listed on.
+        </Text>
+        <View style={s.personaRow}>
+          {users.map((u) => {
+            const active = userId === u.id;
+            return (
+              <Pressable key={u.id} onPress={() => setUserId(u.id)} style={[s.persona, active && s.personaActive]}>
+                <Avatar name={u.full_name} color={u.avatar_color} size={28} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[s.personaName, active && { color: theme.colors.primary }]} numberOfLines={1}>{u.full_name}</Text>
+                  <Text style={s.personaRole}>{u.role}{isEic(u) ? " · sees all" : ""}</Text>
+                </View>
+                {active && <Ionicons name="checkmark-circle" size={16} color={theme.colors.primary} />}
+              </Pressable>
+            );
+          })}
         </View>
       </Card>
 
@@ -183,6 +208,12 @@ const s = StyleSheet.create({
   miniValue: { fontSize: 20, fontWeight: "700", color: theme.colors.text },
   miniLabel: { ...theme.font.small, color: theme.colors.textMuted, marginTop: 2 },
   miniSub: { ...theme.font.small, color: theme.colors.textDim, fontSize: 10, marginTop: 1, textAlign: "center" },
+  viewAsHint: { ...theme.font.small, color: theme.colors.textMuted, marginBottom: 8 },
+  personaRow: { gap: 4 },
+  persona: { flexDirection: "row", alignItems: "center", gap: 8, padding: 8, borderRadius: theme.radius.md },
+  personaActive: { backgroundColor: theme.colors.primaryBg },
+  personaName: { ...theme.font.body, fontWeight: "500", color: theme.colors.text },
+  personaRole: { ...theme.font.small, color: theme.colors.textMuted },
   linkBtn: { paddingHorizontal: 8, paddingVertical: 4 },
   linkText: { ...theme.font.label, color: theme.colors.primary, fontWeight: "600" },
 

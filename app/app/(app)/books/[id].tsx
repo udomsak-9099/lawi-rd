@@ -6,6 +6,7 @@ import {
   bookById, editorsOfBook, contributorsOfBook, chaptersForBook, userById, programmeById,
   commentsForBook,
 } from "@/lib/mock";
+import { useCurrentUser, canSeeBook } from "@/lib/session";
 import { Avatar, Badge, Button, Card, ProgressBar, SectionHeader, StatRow } from "@/components/ui";
 import { theme } from "@/lib/theme";
 
@@ -14,9 +15,22 @@ const TABS = ["Overview", "Chapters", "Team", "Schedule", "Comments", "GitHub"] 
 export default function BookDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const book = id ? bookById(id) : undefined;
+  const me = useCurrentUser();
   const [tab, setTab] = useState<typeof TABS[number]>("Overview");
 
   if (!book) return <View style={s.empty}><Text>Book not found.</Text></View>;
+  if (!canSeeBook(me, book)) return (
+    <View style={s.empty}>
+      <Ionicons name="lock-closed" size={32} color={theme.colors.textDim} />
+      <Text style={[s.title, { marginTop: 12 }]}>Access denied</Text>
+      <Text style={{ color: theme.colors.textMuted, textAlign: "center", marginTop: 4, paddingHorizontal: 32 }}>
+        You're not an editor or contributor of this book. Only the EIC and listed members can view it.
+      </Text>
+      <Pressable onPress={() => router.back()} style={{ marginTop: 16 }}>
+        <Text style={{ color: theme.colors.primary, fontWeight: "600" }}>Go back</Text>
+      </Pressable>
+    </View>
+  );
 
   const editors = editorsOfBook(book.id);
   const contributors = contributorsOfBook(book.id);

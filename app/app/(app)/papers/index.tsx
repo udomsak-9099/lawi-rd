@@ -2,34 +2,37 @@ import { useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Link } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { papers, universities, publishers, authorsOfPaper, type Paper } from "@/lib/mock";
+import { universities, publishers, authorsOfPaper, type Paper } from "@/lib/mock";
+import { useCurrentUser, visiblePapers } from "@/lib/session";
 import { Avatar, Badge, Card, Chip } from "@/components/ui";
 import { theme } from "@/lib/theme";
 
 const STAGES = ["all", "outline", "draft", "review", "revise", "final", "submitted", "accepted", "published"] as const;
 
 export default function PapersScreen() {
+  const me = useCurrentUser();
+  const myPapers = visiblePapers(me);
   const [q, setQ] = useState("");
   const [stage, setStage] = useState<typeof STAGES[number]>("all");
   const [uni, setUni] = useState<string>("all");
   const [pub, setPub] = useState<string>("all");
 
   const filtered = useMemo(() => {
-    return papers.filter((p) => {
+    return myPapers.filter((p) => {
       if (stage !== "all" && p.stage !== stage) return false;
       if (uni !== "all" && p.lead_university !== uni) return false;
       if (pub !== "all" && p.publisher_code !== pub) return false;
       if (q && !(`${p.code} ${p.title}`.toLowerCase().includes(q.toLowerCase()))) return false;
       return true;
     });
-  }, [q, stage, uni, pub]);
+  }, [q, stage, uni, pub, myPapers]);
 
   const counts = {
-    total: papers.length,
-    inReview: papers.filter((p) => p.stage === "review").length,
-    drafting: papers.filter((p) => p.stage === "draft").length,
-    elsevier: papers.filter((p) => p.publisher_code === "elsevier").length,
-    springer: papers.filter((p) => p.publisher_code === "springer").length,
+    total: myPapers.length,
+    inReview: myPapers.filter((p) => p.stage === "review").length,
+    drafting: myPapers.filter((p) => p.stage === "draft").length,
+    elsevier: myPapers.filter((p) => p.publisher_code === "elsevier").length,
+    springer: myPapers.filter((p) => p.publisher_code === "springer").length,
   };
 
   return (
@@ -77,7 +80,7 @@ export default function PapersScreen() {
             ))}
           </FilterRow>
 
-          <Text style={s.resultCount}>{filtered.length} of {papers.length} papers</Text>
+          <Text style={s.resultCount}>{filtered.length} of {myPapers.length} papers visible to you</Text>
         </View>
       }
       renderItem={({ item }) => <PaperRow paper={item} />}

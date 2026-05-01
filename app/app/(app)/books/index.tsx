@@ -3,30 +3,33 @@ import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } fr
 // Pressable already imported
 import { Link } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { books, publishers, editorsOfBook, chaptersForBook, type Book } from "@/lib/mock";
+import { publishers, editorsOfBook, chaptersForBook, type Book } from "@/lib/mock";
+import { useCurrentUser, visibleBooks } from "@/lib/session";
 import { Avatar, Badge, Button, Card, Chip, ProgressBar } from "@/components/ui";
 import { theme } from "@/lib/theme";
 
 const STAGES = ["all", "outline", "drafting", "review", "revise", "final", "submitted", "in_press", "published"] as const;
 
 export default function BooksScreen() {
+  const me = useCurrentUser();
+  const myBooks = visibleBooks(me);
   const [q, setQ] = useState("");
   const [stage, setStage] = useState<typeof STAGES[number]>("all");
   const [pub, setPub] = useState<string>("all");
 
-  const filtered = useMemo(() => books.filter((b) => {
+  const filtered = useMemo(() => myBooks.filter((b) => {
     if (stage !== "all" && b.stage !== stage) return false;
     if (pub !== "all" && b.publisher_code !== pub) return false;
     if (q && !(`${b.code} ${b.title} ${b.subtitle ?? ""} ${b.series ?? ""}`.toLowerCase().includes(q.toLowerCase()))) return false;
     return true;
-  }), [q, stage, pub]);
+  }), [q, stage, pub, myBooks]);
 
   const counts = {
-    total: books.length,
-    drafting: books.filter((b) => b.stage === "drafting").length,
-    review: books.filter((b) => b.stage === "review").length,
-    elsevier: books.filter((b) => b.publisher_code === "elsevier").length,
-    springer: books.filter((b) => b.publisher_code === "springer").length,
+    total: myBooks.length,
+    drafting: myBooks.filter((b) => b.stage === "drafting").length,
+    review: myBooks.filter((b) => b.stage === "review").length,
+    elsevier: myBooks.filter((b) => b.publisher_code === "elsevier").length,
+    springer: myBooks.filter((b) => b.publisher_code === "springer").length,
   };
 
   return (
@@ -67,7 +70,7 @@ export default function BooksScreen() {
           </FilterRow>
 
           <View style={s.headerActions}>
-            <Text style={s.resultCount}>{filtered.length} of {books.length} books</Text>
+            <Text style={s.resultCount}>{filtered.length} of {myBooks.length} books visible to you</Text>
             <Link href="/(app)/series" asChild>
               <Pressable style={s.seriesLink}>
                 <Ionicons name="albums-outline" size={14} color={theme.colors.primary} />

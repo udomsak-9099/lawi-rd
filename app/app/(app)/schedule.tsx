@@ -2,12 +2,19 @@ import { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Link } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { papers, tasks, tasksForProject } from "@/lib/mock";
+import { tasks, tasksForProject } from "@/lib/mock";
+import { useCurrentUser, visiblePapers, visibleProgrammes } from "@/lib/session";
 import { Avatar, Badge, Card, ProgressBar, SectionHeader } from "@/components/ui";
 import { theme } from "@/lib/theme";
 import { cpm, pertExpected } from "@/lib/cpm";
 
 export default function ScheduleScreen() {
+  const me = useCurrentUser();
+  const papers = visiblePapers(me);
+  const myProgrammes = visibleProgrammes(me);
+  const visibleProjectIds = new Set(myProgrammes.map((p) => p.id));
+  const visibleTasks = tasks.filter((t) => visibleProjectIds.has(t.project_id));
+
   const projects = useMemo(() => {
     const map = new Map<string, { id: string; name: string; paper_count: number; task_count: number; progress: number; critical_count: number; due: string | null }>();
     for (const p of papers) {
@@ -81,7 +88,7 @@ export default function ScheduleScreen() {
 
       <SectionHeader title="Tasks coming up" />
       <Card>
-        {tasks
+        {visibleTasks
           .filter((t) => t.percent_complete < 100)
           .sort((a, b) => +new Date(a.planned_end) - +new Date(b.planned_end))
           .slice(0, 6)

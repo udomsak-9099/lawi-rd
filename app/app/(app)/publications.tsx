@@ -2,18 +2,25 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Link, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { papers, books, users, publisherByCode } from "@/lib/mock";
+import { users, publisherByCode } from "@/lib/mock";
+import { useCurrentUser, isEic, visiblePapers, visibleBooks } from "@/lib/session";
 import { Avatar, Badge, Card, Chip, ProgressBar } from "@/components/ui";
 import { theme } from "@/lib/theme";
 
 type Filter = "all" | "papers" | "books" | "elsevier" | "springer";
 
 export default function PublicationsScreen() {
-  const me = users.find((u) => u.id === "me")!;
+  const me = useCurrentUser();
   const [filter, setFilter] = useState<Filter>("all");
 
-  const myPapers = papers.filter((p) => p.author_ids.includes("me"));
-  const myBooks = books.filter((b) => b.editor_ids.includes("me") || b.contributor_ids.includes("me"));
+  // For EIC: show items they're personally on (not the entire library)
+  // For other users: same — visiblePapers already returns only items they're listed on
+  const myPapers = isEic(me)
+    ? visiblePapers(me).filter((p) => p.author_ids.includes(me.id))
+    : visiblePapers(me);
+  const myBooks = isEic(me)
+    ? visibleBooks(me).filter((b) => b.editor_ids.includes(me.id) || b.contributor_ids.includes(me.id))
+    : visibleBooks(me);
 
   const items = useMemo(() => {
     const all = [
@@ -24,8 +31,8 @@ export default function PublicationsScreen() {
       .filter((x) => {
         if (filter === "papers") return x.kind === "paper";
         if (filter === "books") return x.kind === "book";
-        if (filter === "elsevier") return x.item.publisher_code === "elsevier";
-        if (filter === "springer") return x.item.publisher_code === "springer";
+        if (filter === "elsevier") return (x.item as any).publisher_code === "elsevier";
+        if (filter === "springer") return (x.item as any).publisher_code === "springer";
         return true;
       })
       .sort((a, b) => +new Date(b.date) - +new Date(a.date));

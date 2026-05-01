@@ -2,11 +2,14 @@ import { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Link, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { books, publishers } from "@/lib/mock";
+import { publishers } from "@/lib/mock";
+import { useCurrentUser, visibleBooks } from "@/lib/session";
 import { Badge, Card, ProgressBar, SectionHeader } from "@/components/ui";
 import { theme } from "@/lib/theme";
 
 export default function SeriesScreen() {
+  const me = useCurrentUser();
+  const books = visibleBooks(me);
   const grouped = useMemo(() => {
     const map = new Map<string, { series: string; publisher: string; books: typeof books }>();
     for (const b of books) {
@@ -15,7 +18,7 @@ export default function SeriesScreen() {
       map.get(key)!.books.push(b);
     }
     return [...map.values()].sort((a, b) => b.books.length - a.books.length);
-  }, []);
+  }, [books]);
 
   const byPublisher = useMemo(() => {
     return publishers.map((pub) => ({
@@ -23,7 +26,7 @@ export default function SeriesScreen() {
       seriesCount: new Set(books.filter((b) => b.publisher_code === pub.code && b.series).map((b) => b.series)).size,
       bookCount: books.filter((b) => b.publisher_code === pub.code).length,
     })).filter((p) => p.bookCount > 0);
-  }, []);
+  }, [books]);
 
   return (
     <ScrollView style={s.container} contentContainerStyle={{ padding: theme.spacing.lg, paddingBottom: 32 }}>

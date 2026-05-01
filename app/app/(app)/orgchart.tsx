@@ -3,14 +3,19 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Link, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import {
-  programmes, papers, books, users, userById, universityByCode, papersForProgramme,
-  booksForProgramme, authorsOfPaper, type User, type Paper, type Book,
+  programmes as allProgrammes, papers as allPapers, books as allBooks,
+  users, userById, universityByCode,
+  type User, type Paper, type Book,
 } from "@/lib/mock";
+import { useCurrentUser, visiblePapers, visibleBooks, visibleProgrammes, isEic } from "@/lib/session";
 import { Avatar, Badge, Card, Chip, SectionHeader } from "@/components/ui";
 import { theme } from "@/lib/theme";
 
 export default function OrgChartScreen() {
-  const me = users.find((u) => u.id === "me")!;
+  const me = useCurrentUser();
+  const papers = visiblePapers(me);
+  const books = visibleBooks(me);
+  const programmes = visibleProgrammes(me);
   const [view, setView] = useState<"tree" | "matrix">("tree");
 
   const stats = useMemo(() => {
@@ -24,7 +29,7 @@ export default function OrgChartScreen() {
       programmes: programmes.length,
       universities: new Set(programmes.map((p) => p.lead_university)).size,
     };
-  }, []);
+  }, [papers, books, programmes]);
 
   return (
     <ScrollView style={s.container} contentContainerStyle={{ padding: theme.spacing.lg, paddingBottom: 32 }}>
@@ -42,15 +47,23 @@ export default function OrgChartScreen() {
         <Chip label="Matrix view" active={view === "matrix"} onPress={() => setView("matrix")} />
       </View>
 
-      {view === "tree" ? <TreeView /> : <MatrixView />}
+      {view === "tree"
+        ? <TreeView me={me} programmes={programmes} papers={papers} books={books} />
+        : <MatrixView me={me} programmes={programmes} papers={papers} books={books} />}
     </ScrollView>
   );
 }
 
+type ChartProps = {
+  me: User;
+  programmes: typeof allProgrammes;
+  papers: Paper[];
+  books: Book[];
+};
+
 // ─────────────── Tree view: EIC → Programmes → Papers → Authors ───────────────
 
-function TreeView() {
-  const me = users.find((u) => u.id === "me")!;
+function TreeView({ me, programmes, papers, books }: ChartProps) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(programmes.map((p) => [p.id, p.id === "prj-ai-biomass"])),
   );
@@ -58,18 +71,18 @@ function TreeView() {
 
   return (
     <View>
-      {/* EIC node */}
+      {/* Top node — current user */}
       <View style={s.eicWrapper}>
         <Card style={s.eicCard}>
           <View style={s.eicTopRow}>
             <Avatar name={me.full_name} color={me.avatar_color} size={48} />
             <View style={{ flex: 1 }}>
               <Text style={s.eicName}>{me.full_name}</Text>
-              <Text style={s.eicRole}>Editor-in-Chief · LAWI R&D</Text>
+              <Text style={s.eicRole}>{isEic(me) ? "Editor-in-Chief · LAWI R&D" : `${me.role} · ${me.university_code}`}</Text>
               <View style={{ flexDirection: "row", gap: 4, marginTop: 4 }}>
-                <Badge text="EIC" tone="primary" />
-                <Badge text="UTCC" />
-                <Badge text="LAWI" tone="primary" />
+                <Badge text={me.role.toUpperCase()} tone="primary" />
+                <Badge text={me.university_code} />
+                {me.secondary_affiliation && <Badge text={me.secondary_affiliation} tone="primary" />}
               </View>
             </View>
           </View>
@@ -81,7 +94,9 @@ function TreeView() {
 
       {/* Horizontal branch line label */}
       <View style={s.branchLabel}>
-        <Text style={s.branchLabelText}>5 RESEARCH PROGRAMMES</Text>
+        <Text style={s.branchLabelText}>
+          {programmes.length} {programmes.length === 1 ? "PROGRAMME" : "PROGRAMMES"} VISIBLE TO YOU
+        </Text>
       </View>
 
       {/* Programme nodes */}
@@ -89,20 +104,25 @@ function TreeView() {
         {programmes.map((prog) => (
           <ProgrammeNode
             key={prog.id} programme={prog}
+            papers={papers.filter((p) => p.project_id === prog.id)}
+            books={books.filter((b) => b.project_id === prog.id)}
             expanded={!!expanded[prog.id]} onToggle={() => toggle(prog.id)}
           />
         ))}
       </View>
+      {programmes.length === 0 && (
+        <Text style={{ textAlign: "center", color: theme.colors.textMuted, marginTop: 24 }}>
+          You don't have access to any research programmes yet.
+        </Text>
+      )}
     </View>
   );
 }
 
 function ProgrammeNode({
-  programme, expanded, onToggle,
-}: { programme: typeof programmes[number]; expanded: boolean; onToggle: () => void }) {
+  programme, papers: ps, books: bs, expanded, onToggle,
+}: { programme: typeof allProgrammes[number]; papers: Paper[]; books: Book[]; expanded: boolean; onToggle: () => void }) {
   const lead = userById(programme.lead_id);
-  const ps = papersForProgramme(programme.id);
-  const bs = booksForProgramme(programme.id);
   const teamIds = new Set<string>();
   ps.forEach((p) => p.author_ids.forEach((id) => teamIds.add(id)));
   bs.forEach((b) => [...b.editor_ids, ...b.contributor_ids].forEach((id) => teamIds.add(id)));
@@ -227,13 +247,13 @@ function PaperLeaf({ paper }: { paper: Paper }) {
 
 // ─────────────── Matrix view: rows = people, columns = programmes ───────────────
 
-function MatrixView() {
+function MatrixView({ me, programmes, papers, books }: ChartProps) {
   const everyone = useMemo(() => {
     const ids = new Set<string>();
     papers.forEach((p) => p.author_ids.forEach((a) => ids.add(a)));
     books.forEach((b) => [...b.editor_ids, ...b.contributor_ids].forEach((a) => ids.add(a)));
     return [...ids].map(userById).filter(Boolean) as User[];
-  }, []);
+  }, [papers, books]);
 
   // map: userId → { programme_id → kind: "paper" | "book" | "both" }
   const userProgrammes = useMemo(() => {
@@ -247,7 +267,7 @@ function MatrixView() {
     for (const p of papers) for (const a of p.author_ids) note(a, p.project_id, "paper");
     for (const b of books)  for (const a of [...b.editor_ids, ...b.contributor_ids]) note(a, b.project_id, "book");
     return map;
-  }, []);
+  }, [papers, books]);
 
   return (
     <Card style={{ padding: 0 }}>

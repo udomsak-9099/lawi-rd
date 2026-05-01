@@ -3,9 +3,10 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Link, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import {
-  papers, books, tasks, tasksForProject, comments, users, userById, paperById, bookById,
+  tasks, tasksForProject, comments, users, userById, paperById, bookById,
   universities, publishers, chaptersForBook,
 } from "@/lib/mock";
+import { useCurrentUser, visiblePapers, visibleBooks, visibleProgrammes, canSeePaper, canSeeBook } from "@/lib/session";
 import { Avatar, Badge, Card, ProgressBar, SectionHeader } from "@/components/ui";
 import { Donut, HBar, Pipeline, Spark } from "@/components/charts";
 import { theme } from "@/lib/theme";
@@ -23,7 +24,10 @@ const publisherColor: Record<string, string> = {
 };
 
 export default function Dashboard() {
-  const me = users.find((u) => u.id === "me")!;
+  const me = useCurrentUser();
+  const papers = visiblePapers(me);
+  const books = visibleBooks(me);
+  const myProgrammes = visibleProgrammes(me);
   const today = new Date();
   const inDays = (d: string) => Math.ceil((+new Date(d) - +today) / 86400000);
 
@@ -37,7 +41,7 @@ export default function Dashboard() {
         st === "revise" ? "#fb923c" :
         st === "final" ? "#10b981" :
         "#7c3aed",
-    })), []);
+    })), [papers]);
 
   const bookPipeline = useMemo(() => {
     const stages = ["outline", "drafting", "review", "revise", "final", "submitted"] as const;
@@ -51,25 +55,26 @@ export default function Dashboard() {
         st === "final" ? "#10b981" :
         "#7c3aed",
     }));
-  }, []);
+  }, [books]);
 
   const byUniversity = useMemo(() =>
     universities.map((u) => ({
       label: u.code,
       value: papers.filter((p) => p.lead_university === u.code).length,
       color: universityColor[u.code] ?? theme.colors.textMuted,
-    })).filter((s) => s.value > 0), []);
+    })).filter((s) => s.value > 0), [papers]);
 
   const byPublisher = useMemo(() =>
     publishers.map((p) => ({
       label: p.name,
       value: papers.filter((pp) => pp.publisher_code === p.code).length,
       color: publisherColor[p.code] ?? theme.colors.textMuted,
-    })).filter((s) => s.value > 0), []);
+    })).filter((s) => s.value > 0), [papers]);
 
   const programmes = useMemo(() => {
-    const ids = [...new Set(papers.map((p) => p.project_id))];
+    const ids = myProgrammes.map((p) => p.id);
     return ids.map((pid) => {
+      // recompute closure inside memo
       const ts = tasksForProject(pid);
       const ps = papers.filter((p) => p.project_id === pid);
       const overall = ts.length === 0 ? 0 :
@@ -92,15 +97,16 @@ export default function Dashboard() {
         critical,
       };
     }).sort((a, b) => b.task_count - a.task_count);
-  }, []);
+  }, [myProgrammes]);
 
-  const dueSoon = useMemo(() =>
-    tasks
+  const dueSoon = useMemo(() => {
+    const visibleProjectIds = new Set(myProgrammes.map((p) => p.id));
+    return tasks
+      .filter((t) => visibleProjectIds.has(t.project_id))
       .filter((t) => t.percent_complete < 100 && inDays(t.planned_end) <= 21 && inDays(t.planned_end) >= -7)
       .sort((a, b) => +new Date(a.planned_end) - +new Date(b.planned_end))
-      .slice(0, 5),
-    [],
-  );
+      .slice(0, 5);
+  }, [myProgrammes]);
 
   const recentActivity = useMemo(() => {
     const items: Array<{ id: string; type: "comment" | "stage" | "book"; date: string; user: any; text: string; href: string }> = [];
@@ -108,10 +114,12 @@ export default function Dashboard() {
       const u = userById(c.author_id);
       if (c.paper_id) {
         const p = paperById(c.paper_id);
-        items.push({ id: c.id, type: "comment", date: c.created_at, user: u, text: `commented on ${p?.code}`, href: `/(app)/papers/${c.paper_id}` });
+        if (!p || !canSeePaper(me, p)) continue;
+        items.push({ id: c.id, type: "comment", date: c.created_at, user: u, text: `commented on ${p.code}`, href: `/(app)/papers/${c.paper_id}` });
       } else if (c.book_id) {
         const b = bookById(c.book_id);
-        items.push({ id: c.id, type: "comment", date: c.created_at, user: u, text: `commented on ${b?.code}`, href: `/(app)/books/${c.book_id}` });
+        if (!b || !canSeeBook(me, b)) continue;
+        items.push({ id: c.id, type: "comment", date: c.created_at, user: u, text: `commented on ${b.code}`, href: `/(app)/books/${c.book_id}` });
       }
     }
     for (const p of papers.slice(0, 4)) {
@@ -121,7 +129,7 @@ export default function Dashboard() {
       items.push({ id: `sb-${b.id}`, type: "book", date: b.updated_at, user: userById("me"), text: `${b.code} → ${b.stage.replace("_", " ")}`, href: `/(app)/books/${b.id}` });
     }
     return items.sort((a, b) => +new Date(b.date) - +new Date(a.date)).slice(0, 8);
-  }, []);
+  }, [me, papers, books]);
 
   const totalPapers = papers.length;
   const inProgress = papers.filter((p) => ["draft", "review", "revise"].includes(p.stage)).length;

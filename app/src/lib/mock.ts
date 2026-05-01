@@ -96,9 +96,7 @@ export const users: User[] = [
   { id: "u2",  full_name: "Tanakorn Wongwuttanasatian", email: "tanakorn@kku.ac.th", university_code: "KKU", role: "pi",   avatar_color: "#22c55e" },
   { id: "u3",  full_name: "Arkom Palamanit",       email: "arkom@psu.ac.th",   university_code: "PSU",   role: "pi",         avatar_color: "#f59e0b" },
   { id: "u4",  full_name: "Piyabutr Wanichpongpan",email: "piya@kmutt.ac.th",  university_code: "KMUTT", role: "pi",         avatar_color: "#a855f7" },
-  { id: "u5",  full_name: "Dr. Montri Wiboonrat",  email: "montri@kmitl.ac.th",university_code: "KMITL", role: "pi",         avatar_color: "#ec4899" },
-  { id: "u6",  full_name: "Sarah Lim",             email: "sarah@um.edu.my",   university_code: "UM",    role: "researcher", avatar_color: "#14b8a6" },
-  { id: "u7",  full_name: "Niran S.",              email: "niran@kku.ac.th",   university_code: "KKU",   role: "student",    avatar_color: "#84cc16" },
+  { id: "u5",  full_name: "Montri Wiboonrat",  email: "montri@kmitl.ac.th",university_code: "KMITL", role: "pi",         avatar_color: "#ec4899" },
 ];
 
 const project_ids = {
@@ -118,7 +116,7 @@ export const papers: Paper[] = [
     github_repo_url: "https://github.com/lawi/paper-01-chlorine",
     abstract: "Investigates corrosion mechanisms in MSW combustion and evaluates Inconel cladding strategies under high-Cl flue gas environments.",
     keywords: ["chlorine corrosion", "WTE boiler", "Inconel 625", "MSW"],
-    author_ids: ["me", "u1", "u6"], project_id: project_ids["wte-boilers"], updated_at: "2026-04-28T09:30:00Z",
+    author_ids: ["me", "u1"], project_id: project_ids["wte-boilers"], updated_at: "2026-04-28T09:30:00Z",
   },
   {
     id: "p-02", code: "Paper-02-UM", lead_university: "UM",
@@ -137,7 +135,7 @@ export const papers: Paper[] = [
     github_repo_url: "https://github.com/lawi/paper-03-digital-twin",
     abstract: "Combines first-principles models with online sensor streams to maintain combustion efficiency across fuel variability.",
     keywords: ["digital twin", "biomass combustion", "Industry 4.0"],
-    author_ids: ["me", "u2", "u7"], project_id: project_ids["ai-biomass"], updated_at: "2026-04-25T11:00:00Z",
+    author_ids: ["me", "u2"], project_id: project_ids["ai-biomass"], updated_at: "2026-04-25T11:00:00Z",
   },
   {
     id: "p-04", code: "Paper-04-KKU", lead_university: "KKU",
@@ -164,7 +162,7 @@ export const papers: Paper[] = [
     stage: "outline",
     abstract: "Online NIR-based moisture and ash prediction integrated with pellet mill PLC for closed-loop quality control.",
     keywords: ["wood pellet", "NIR", "process control"],
-    author_ids: ["me", "u2", "u7"], project_id: project_ids["ai-biomass"], updated_at: "2026-04-22T10:45:00Z",
+    author_ids: ["me", "u2"], project_id: project_ids["ai-biomass"], updated_at: "2026-04-22T10:45:00Z",
   },
   {
     id: "p-07", code: "Paper-07-PSU", lead_university: "PSU",
@@ -211,7 +209,7 @@ export const papers: Paper[] = [
     github_repo_url: "https://github.com/lawi/paper-11-ai-combustion",
     abstract: "Reinforcement-learning controller for primary/secondary air ratio, demonstrating 3.2% efficiency gain in 18-MW plant.",
     keywords: ["reinforcement learning", "combustion control", "biomass"],
-    author_ids: ["me", "u1", "u6"], project_id: project_ids["ai-biomass"], updated_at: "2026-04-30T18:05:00Z",
+    author_ids: ["me", "u1"], project_id: project_ids["ai-biomass"], updated_at: "2026-04-30T18:05:00Z",
   },
   {
     id: "p-12", code: "Paper-12-UM", lead_university: "UM",
@@ -243,24 +241,24 @@ export const documents: DocumentItem[] = papers.flatMap((p) => [
 
 export const comments: Comment[] = [
   { id: "c1", paper_id: "p-01", author_id: "u1", body: "Reviewer 2 flagged section 3.2 — need additional data on Inconel 625 vs 825 at 650°C.",      created_at: "2026-04-28T09:30:00Z", resolved: false },
-  { id: "c2", paper_id: "p-01", author_id: "me", body: "Adding it. Sarah is pulling the PSU lab data.",                                                created_at: "2026-04-28T10:15:00Z", resolved: false },
-  { id: "c3", paper_id: "p-11", author_id: "u6", body: "The 3.2% efficiency claim needs error bars — current figure shows mean only.",                 created_at: "2026-04-30T18:05:00Z", resolved: false },
+  { id: "c2", paper_id: "p-01", author_id: "me", body: "Adding it. Pulling the PSU lab data this week.",                                               created_at: "2026-04-28T10:15:00Z", resolved: false },
+  { id: "c3", paper_id: "p-11", author_id: "u1", body: "The 3.2% efficiency claim needs error bars — current figure shows mean only.",                 created_at: "2026-04-30T18:05:00Z", resolved: false },
   { id: "c4", paper_id: "p-05", author_id: "u4", body: "VFA inhibition threshold should reference Angelidaki 2009 not the 2018 review.",               created_at: "2026-04-27T16:00:00Z", resolved: true  },
   { id: "c5", paper_id: "p-10", author_id: "u5", body: "Immersion cooling section needs PUE comparison at 35°C and 40°C ambient.",                     created_at: "2026-04-29T11:40:00Z", resolved: false },
   { id: "c6", book_id:  "bk-01", author_id: "u1", body: "Chapter 3 (Materials) — please benchmark Inconel 625 vs 825 in the case study, not just the appendix.", created_at: "2026-04-30T09:00:00Z", resolved: false },
-  { id: "c7", book_id:  "bk-01", author_id: "me", body: "Will move it. Sarah is preparing the side-by-side table.",                                                created_at: "2026-04-30T10:30:00Z", resolved: false },
+  { id: "c7", book_id:  "bk-01", author_id: "me", body: "Will move it. Preparing the side-by-side table.",                                                          created_at: "2026-04-30T10:30:00Z", resolved: false },
   { id: "c8", book_id:  "bk-03", author_id: "u2", body: "RL chapter cross-references Paper-11 — let's mention it explicitly when the paper accepts.",            created_at: "2026-04-29T14:00:00Z", resolved: false },
-  { id: "c9", book_id:  "bk-12", chapter_id: "bk-12-ch3", author_id: "u6", body: "Lab 4.2 (PID auto-tune) needs a Simulink screenshot before final.",             created_at: "2026-04-30T16:20:00Z", resolved: false },
+  { id: "c9", book_id:  "bk-12", chapter_id: "bk-12-ch3", author_id: "me", body: "Lab 4.2 (PID auto-tune) needs a Simulink screenshot before final.",             created_at: "2026-04-30T16:20:00Z", resolved: false },
   { id: "c10", book_id: "bk-09", author_id: "u5", body: "Add SMR pairing scenario — readers will ask. Cross-link to Book-10.",                                     created_at: "2026-04-29T17:45:00Z", resolved: true  },
 ];
 
 // Tasks for the AI-Biomass programme (covers Paper-03, 06, 11)
 export const tasks: Task[] = [
-  { id: "t1", project_id: project_ids["ai-biomass"], paper_id: "p-11", name: "Literature review",        planned_start: "2026-01-15", planned_end: "2026-02-15", optimistic_days: 25, most_likely_days: 31, pessimistic_days: 40, percent_complete: 100, weight: 1, assignee_id: "u6", preds: [] },
+  { id: "t1", project_id: project_ids["ai-biomass"], paper_id: "p-11", name: "Literature review",        planned_start: "2026-01-15", planned_end: "2026-02-15", optimistic_days: 25, most_likely_days: 31, pessimistic_days: 40, percent_complete: 100, weight: 1, assignee_id: "u2", preds: [] },
   { id: "t2", project_id: project_ids["ai-biomass"], paper_id: "p-11", name: "Plant data collection",    planned_start: "2026-02-01", planned_end: "2026-03-15", optimistic_days: 35, most_likely_days: 42, pessimistic_days: 60, percent_complete: 100, weight: 2, assignee_id: "u1", preds: [{ from: "t1", type: "SS", lag: 14 }] },
   { id: "t3", project_id: project_ids["ai-biomass"], paper_id: "p-11", name: "RL environment build",     planned_start: "2026-03-01", planned_end: "2026-04-15", optimistic_days: 35, most_likely_days: 45, pessimistic_days: 60, percent_complete: 90,  weight: 3, assignee_id: "me", preds: [{ from: "t2", type: "SS", lag: 28 }] },
   { id: "t4", project_id: project_ids["ai-biomass"], paper_id: "p-11", name: "Train baseline policies",  planned_start: "2026-04-01", planned_end: "2026-05-10", optimistic_days: 30, most_likely_days: 39, pessimistic_days: 55, percent_complete: 60,  weight: 3, assignee_id: "me", preds: [{ from: "t3", type: "FS", lag: 0 }] },
-  { id: "t5", project_id: project_ids["ai-biomass"], paper_id: "p-11", name: "Hyperparameter sweep",     planned_start: "2026-04-20", planned_end: "2026-05-20", optimistic_days: 20, most_likely_days: 30, pessimistic_days: 45, percent_complete: 30,  weight: 2, assignee_id: "u6", preds: [{ from: "t4", type: "SS", lag: 14 }] },
+  { id: "t5", project_id: project_ids["ai-biomass"], paper_id: "p-11", name: "Hyperparameter sweep",     planned_start: "2026-04-20", planned_end: "2026-05-20", optimistic_days: 20, most_likely_days: 30, pessimistic_days: 45, percent_complete: 30,  weight: 2, assignee_id: "me", preds: [{ from: "t4", type: "SS", lag: 14 }] },
   { id: "t6", project_id: project_ids["ai-biomass"], paper_id: "p-11", name: "Plant deployment trial",   planned_start: "2026-05-15", planned_end: "2026-06-30", optimistic_days: 35, most_likely_days: 46, pessimistic_days: 70, percent_complete: 0,   weight: 4, assignee_id: "u1", preds: [{ from: "t5", type: "FS", lag: 0 }] },
   { id: "t7", project_id: project_ids["ai-biomass"], paper_id: "p-11", name: "Results analysis",         planned_start: "2026-06-15", planned_end: "2026-07-15", optimistic_days: 20, most_likely_days: 30, pessimistic_days: 40, percent_complete: 0,   weight: 2, assignee_id: "me", preds: [{ from: "t6", type: "SS", lag: 21 }] },
   { id: "t8", project_id: project_ids["ai-biomass"], paper_id: "p-11", name: "Manuscript v1",            planned_start: "2026-07-01", planned_end: "2026-08-15", optimistic_days: 30, most_likely_days: 45, pessimistic_days: 65, percent_complete: 0,   weight: 3, assignee_id: "me", preds: [{ from: "t7", type: "SS", lag: 14 }] },
@@ -275,7 +273,7 @@ export const bibItems: BibItem[] = [
   { id: "b4", doi: "10.1007/s11356-022-23456-x", title: "Hydrated lime injection for HCl removal in biomass flue gas", authors: [{ family: "Suksiri", given: "P." }], year: 2022, journal: "Environmental Science and Pollution Research", pdf: true, in_zotero: true, in_mendeley: true },
   { id: "b5", doi: "10.1016/j.jclepro.2023.137890", title: "Activated carbon from palm kernel shell: KOH activation optimization", authors: [{ family: "Palamanit", given: "A." }], year: 2023, journal: "Journal of Cleaner Production", pdf: false, in_zotero: true, in_mendeley: true },
   { id: "b6", doi: "10.1016/j.enbuild.2024.113789", title: "Immersion cooling for tropical-climate data centers: PUE benchmarks", authors: [{ family: "Wiboonrat", given: "M." }], year: 2024, journal: "Energy and Buildings", pdf: true, in_zotero: true, in_mendeley: true },
-  { id: "b7", doi: "10.1016/j.biombioe.2023.106789", title: "NIR spectroscopy for online wood pellet quality assurance", authors: [{ family: "Niran", given: "S." }], year: 2023, journal: "Biomass and Bioenergy", pdf: true, in_zotero: true, in_mendeley: false },
+  { id: "b7", doi: "10.1016/j.biombioe.2023.106789", title: "NIR spectroscopy for online wood pellet quality assurance", authors: [{ family: "Wongwuttanasatian", given: "T." }], year: 2023, journal: "Biomass and Bioenergy", pdf: true, in_zotero: true, in_mendeley: false },
   { id: "b8", doi: "10.1016/j.fuproc.2024.108234", title: "Catalytic pyrolysis of mixed plastic waste for jet-range hydrocarbons", authors: [{ family: "Wongwuttanasatian", given: "T." }], year: 2024, journal: "Fuel Processing Technology", pdf: true, in_zotero: true, in_mendeley: true },
 ];
 
@@ -288,7 +286,7 @@ export const books: Book[] = [
     stage: "drafting", target_pages: 480, edition: 1,
     abstract: "Comprehensive university-level textbook on combustion control for WtE plants — sensors, actuators, PID and MPC, with end-of-chapter MATLAB/Simulink labs.",
     keywords: ["WtE", "combustion control", "MATLAB", "Simulink", "textbook"],
-    editor_ids: ["me", "u1"], contributor_ids: ["me", "u1", "u2", "u6"],
+    editor_ids: ["me", "u1"], contributor_ids: ["me", "u1", "u2"],
     project_id: "prj-wte-boilers", cover_color: "#0a84ff",
     target_pubdate: "2027-Q1", github_repo_url: "https://github.com/lawi/book-01-wte-control",
     updated_at: "2026-04-30T12:00:00Z",
@@ -300,7 +298,7 @@ export const books: Book[] = [
     stage: "outline", target_pages: 520, edition: 1,
     abstract: "Operation and maintenance manual for biomass power plants, integrating German DIN/TRD standards with tropical climate constraints.",
     keywords: ["biomass", "O&M", "DIN 1942", "TRD 601", "boiler"],
-    editor_ids: ["me", "u2"], contributor_ids: ["me", "u2", "u7"],
+    editor_ids: ["me", "u2"], contributor_ids: ["me", "u2"],
     project_id: "prj-ai-biomass", cover_color: "#22c55e",
     target_pubdate: "2027-Q3", updated_at: "2026-04-25T08:30:00Z",
   },
@@ -311,7 +309,7 @@ export const books: Book[] = [
     stage: "review", target_pages: 410,
     abstract: "Edited volume on practical AI deployment across the energy value chain — combustion, biogas, demand response, and predictive maintenance.",
     keywords: ["AI", "energy systems", "machine learning", "predictive maintenance"],
-    editor_ids: ["me", "u1", "u2"], contributor_ids: ["me", "u1", "u2", "u6", "u7"],
+    editor_ids: ["me", "u1", "u2"], contributor_ids: ["me", "u1", "u2"],
     project_id: "prj-ai-biomass", cover_color: "#a855f7",
     target_pubdate: "2026-Q4", github_repo_url: "https://github.com/lawi/book-03-ai-energy",
     updated_at: "2026-04-29T15:20:00Z",
@@ -394,7 +392,7 @@ export const books: Book[] = [
     stage: "drafting", target_pages: 340,
     abstract: "Pellet mill operation, NIR-based quality assurance, and ISO 17225 compliance for industrial-scale wood pellet production.",
     keywords: ["wood pellet", "ISO 17225", "NIR", "quality control"],
-    editor_ids: ["me", "u2"], contributor_ids: ["me", "u2", "u7"],
+    editor_ids: ["me", "u2"], contributor_ids: ["me", "u2"],
     project_id: "prj-ai-biomass", cover_color: "#22c55e",
     target_pubdate: "2027-Q2", updated_at: "2026-04-23T08:00:00Z",
   },
@@ -405,7 +403,7 @@ export const books: Book[] = [
     stage: "drafting", target_pages: 510,
     abstract: "Self-paced MATLAB/Simulink companion: 40+ labs covering combustion, control, optimization, and ML for energy applications.",
     keywords: ["MATLAB", "Simulink", "labs", "education", "energy"],
-    editor_ids: ["me"], contributor_ids: ["me", "u6"],
+    editor_ids: ["me"], contributor_ids: ["me"],
     project_id: "prj-ai-biomass", cover_color: "#22c55e",
     target_pubdate: "2027-Q3", github_repo_url: "https://github.com/lawi/book-12-matlab-energy",
     updated_at: "2026-04-30T19:00:00Z",
