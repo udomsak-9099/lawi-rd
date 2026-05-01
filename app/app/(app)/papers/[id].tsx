@@ -6,7 +6,7 @@ import {
   paperById, authorsOfPaper, paperAuthorsWithRoles, projectRoleLabel,
   docsForPaper, commentsForPaper, userById,
   tasksForProject, universityByCode, publisherByCode,
-  type DocumentItem, type PaperSection,
+  type DocumentItem, type PaperSection, type Paper,
 } from "@/lib/mock";
 import { useCurrentUser, canSeePaper } from "@/lib/session";
 import { Avatar, Badge, Button, Card, ProgressBar, SectionHeader, StatRow } from "@/components/ui";
@@ -46,20 +46,47 @@ export default function PaperDetail() {
 
   return (
     <ScrollView style={s.container} contentContainerStyle={{ paddingBottom: 40 }}>
-      <View style={s.header}>
-        <Pressable onPress={() => router.back()} style={s.back}>
-          <Ionicons name="chevron-back" size={20} color={theme.colors.primary} />
-          <Text style={{ color: theme.colors.primary }}>Papers</Text>
-        </Pressable>
-        <View style={s.codeRow}>
-          <Text style={s.code}>{paper.code}</Text>
-          <Badge text={paper.publisher_code} tone="publisher" />
-          <Badge text={paper.stage} tone="stage" />
+      <View style={s.heroOuter}>
+        <View style={s.heroInner}>
+          <Pressable onPress={() => router.back()} style={s.back}>
+            <Ionicons name="chevron-back" size={20} color={theme.colors.primary} />
+            <Text style={{ color: theme.colors.primary }}>Papers</Text>
+          </Pressable>
+
+          <View style={s.heroChips}>
+            <Text style={s.heroCode}>{paper.code}</Text>
+            <View style={s.dotSep} />
+            <Badge text={publisherByCode(paper.publisher_code)?.name ?? paper.publisher_code} tone="publisher" />
+          </View>
+
+          <Text style={s.heroTitle}>{paper.title}</Text>
+
+          <View style={s.heroMetaRow}>
+            <View style={s.heroMetaCell}>
+              <Ionicons name="journal-outline" size={14} color={theme.colors.textMuted} />
+              <Text style={s.heroMetaText} numberOfLines={1}>{paper.target_journal}</Text>
+            </View>
+            <View style={s.heroMetaCell}>
+              <Ionicons name="business-outline" size={14} color={theme.colors.textMuted} />
+              <Text style={s.heroMetaText} numberOfLines={1}>{universityByCode(paper.lead_university)?.name ?? paper.lead_university}</Text>
+            </View>
+          </View>
+
+          <View style={s.heroBottom}>
+            <View style={s.heroAvatars}>
+              {auths.slice(0, 5).map((a, i) => (
+                <View key={a.id} style={[s.heroAvatarWrap, { marginLeft: i === 0 ? 0 : -8, zIndex: 5 - i }]}>
+                  <Avatar name={a.full_name} color={a.avatar_color} size={28} />
+                </View>
+              ))}
+              <Text style={s.heroAuthorCount}>{auths.length} authors</Text>
+            </View>
+            <Text style={s.heroDate}>{new Date(paper.updated_at).toLocaleDateString()}</Text>
+          </View>
+
+          {/* Stage pipeline */}
+          <StagePipeline current={paper.stage} />
         </View>
-        <Text style={s.title}>{paper.title}</Text>
-        <Text style={s.subtitle}>
-          Target: {paper.target_journal} · Lead: {universityByCode(paper.lead_university)?.name}
-        </Text>
       </View>
 
       <View style={s.tabs}>
@@ -73,54 +100,106 @@ export default function PaperDetail() {
       <View style={s.body}>
         {tab === "Overview" && (
           <>
-            <Card>
-              <Text style={s.h3}>Abstract</Text>
-              <Text style={s.bodyText}>{paper.abstract}</Text>
+            <View style={s.abstractCard}>
+              <View style={s.abstractHead}>
+                <View style={s.abstractIconBox}>
+                  <Ionicons name="document-text-outline" size={16} color={theme.colors.primary} />
+                </View>
+                <Text style={s.abstractTitle}>Abstract</Text>
+              </View>
+              <Text style={s.abstractBody}>{paper.abstract}</Text>
               <View style={s.tagRow}>
                 {paper.keywords.map((k) => (
-                  <View key={k} style={s.kwTag}><Text style={s.kwTagText}>{k}</Text></View>
+                  <View key={k} style={s.kwTag}>
+                    <Text style={s.kwTagText}>#{k.replace(/\s+/g, "")}</Text>
+                  </View>
                 ))}
               </View>
-            </Card>
+            </View>
 
             {paper.sections?.map((sec, i) => (
               <SectionCard key={i} section={sec} index={i} />
             ))}
 
-            <Card style={{ marginTop: theme.spacing.md }}>
-              <Text style={s.h3}>Authors</Text>
-              {authorsWithRoles.map((a) => (
-                <View key={a.user_id} style={s.authorRow}>
-                  <Avatar name={a.user.full_name} color={a.user.avatar_color} size={36} />
+            <View style={[s.authorsCard, { marginTop: theme.spacing.md }]}>
+              <View style={s.abstractHead}>
+                <View style={s.abstractIconBox}>
+                  <Ionicons name="people-outline" size={16} color={theme.colors.primary} />
+                </View>
+                <Text style={s.abstractTitle}>Authors · {authorsWithRoles.length}</Text>
+              </View>
+              {authorsWithRoles.map((a, i) => (
+                <View key={a.user_id} style={[s.authorRow, i === 0 && { borderTopWidth: 0 }]}>
+                  <View style={s.authorOrderWrap}>
+                    <Text style={s.authorOrder}>{a.order}</Text>
+                  </View>
+                  <Avatar name={a.user.full_name} color={a.user.avatar_color} size={40} />
                   <View style={{ flex: 1 }}>
                     <Text style={s.authorName}>{a.user.full_name}</Text>
-                    <Text style={s.authorMeta}>{a.user.university_code}{a.user.affiliations?.length ? ` · ${a.user.affiliations.join(" · ")}` : ""}</Text>
+                    <Text style={s.authorMeta} numberOfLines={1}>
+                      {a.user.university_code}{a.user.affiliations?.length ? ` · ${a.user.affiliations.join(" · ")}` : ""}
+                    </Text>
                   </View>
-                  <View style={{ alignItems: "flex-end", gap: 4 }}>
+                  <View style={{ alignItems: "flex-end", gap: 3 }}>
                     <Badge text={projectRoleLabel[a.project_role]} tone={a.project_role === "lead" ? "primary" : "neutral"} />
-                    {a.is_corresponding && <Text style={s.correspondingText}>corresponding</Text>}
+                    {a.is_corresponding && (
+                      <View style={s.correspondingPill}>
+                        <Ionicons name="mail-outline" size={10} color={theme.colors.warning} />
+                        <Text style={s.correspondingText}>corresponding</Text>
+                      </View>
+                    )}
                   </View>
                 </View>
               ))}
-            </Card>
+            </View>
 
-            <Card style={{ marginTop: theme.spacing.md }}>
-              <Text style={s.h3}>Project metrics</Text>
-              <View style={{ marginVertical: theme.spacing.sm }}>
-                <View style={s.metricsTop}>
-                  <Text style={s.bodyText}>Overall progress</Text>
-                  <Text style={s.bodyTextBold}>{overall.toFixed(0)}%</Text>
+            <View style={[s.metricsCard, { marginTop: theme.spacing.md }]}>
+              <View style={s.abstractHead}>
+                <View style={s.abstractIconBox}>
+                  <Ionicons name="analytics-outline" size={16} color={theme.colors.primary} />
                 </View>
-                <ProgressBar percent={overall} height={8} />
+                <Text style={s.abstractTitle}>Project metrics</Text>
               </View>
-              <StatRow label="Tasks" value={String(tasks.length)} />
-              <StatRow label="Tasks completed" value={String(tasks.filter((t) => t.percent_complete === 100).length)} />
-              <StatRow label="Documents" value={String(docs.length)} />
-              <StatRow label="Comments" value={String(comm.length)} />
-              <StatRow label="Last updated" value={new Date(paper.updated_at).toLocaleDateString()} />
-              {paper.matric_no && <StatRow label="Matric no." value={paper.matric_no} />}
-              {paper.source_attachment && <StatRow label="Source attachment" value={paper.source_attachment} />}
-            </Card>
+
+              <View style={s.progressHero}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.metricsLabel}>Overall progress</Text>
+                  <View style={{ marginTop: 6 }}>
+                    <ProgressBar percent={overall} height={8} />
+                  </View>
+                </View>
+                <Text style={s.progressBigValue}>{overall.toFixed(0)}%</Text>
+              </View>
+
+              <View style={s.metricsGrid}>
+                <MetricCell icon="checkbox-outline" label="Tasks"      value={String(tasks.length)} />
+                <MetricCell icon="checkmark-done-outline" label="Done" value={String(tasks.filter((t) => t.percent_complete === 100).length)} />
+                <MetricCell icon="document-outline" label="Documents" value={String(docs.length)} />
+                <MetricCell icon="chatbubbles-outline" label="Comments" value={String(comm.length)} />
+              </View>
+
+              <View style={s.metricsFooter}>
+                <View style={s.metricFooterRow}>
+                  <Ionicons name="calendar-outline" size={13} color={theme.colors.textMuted} />
+                  <Text style={s.metricFooterLabel}>Last updated</Text>
+                  <Text style={s.metricFooterValue}>{new Date(paper.updated_at).toLocaleDateString()}</Text>
+                </View>
+                {paper.matric_no && (
+                  <View style={s.metricFooterRow}>
+                    <Ionicons name="card-outline" size={13} color={theme.colors.textMuted} />
+                    <Text style={s.metricFooterLabel}>Matric no.</Text>
+                    <Text style={s.metricFooterValue}>{paper.matric_no}</Text>
+                  </View>
+                )}
+                {paper.source_attachment && (
+                  <View style={s.metricFooterRow}>
+                    <Ionicons name="attach-outline" size={13} color={theme.colors.textMuted} />
+                    <Text style={s.metricFooterLabel}>Source</Text>
+                    <Text style={[s.metricFooterValue, { fontFamily: "monospace" as any }]} numberOfLines={1}>{paper.source_attachment}</Text>
+                  </View>
+                )}
+              </View>
+            </View>
           </>
         )}
 
@@ -208,54 +287,154 @@ export default function PaperDetail() {
   );
 }
 
-function SectionCard({ section, index }: { section: PaperSection; index: number }) {
+function MetricCell({ icon, label, value }: { icon: any; label: string; value: string }) {
   return (
-    <Card style={{ marginTop: theme.spacing.md }}>
-      <View style={s.sectionHead}>
-        <View style={s.sectionNum}><Text style={s.sectionNumText}>{index + 1}</Text></View>
-        <Text style={s.h3}>{section.title}</Text>
-      </View>
-      {section.body && <Text style={s.bodyText}>{section.body}</Text>}
-
-      {section.items && section.items.length > 0 && (
-        <View style={{ marginTop: section.body ? 8 : 0, gap: 8 }}>
-          {section.items.map((it, i) => (
-            <View key={i} style={s.bulletRow}>
-              <View style={s.bulletDot}><Text style={s.bulletDotText}>{i + 1}</Text></View>
-              <Text style={[s.bodyText, { flex: 1 }]}>{it}</Text>
-            </View>
-          ))}
-        </View>
-      )}
-
-      {section.equations && section.equations.length > 0 && (
-        <View style={{ marginTop: 8, gap: 6 }}>
-          {section.equations.map((eq, i) => (
-            <View key={i} style={s.equationBox}>
-              <Text style={s.equationLabel}>{eq.label}</Text>
-              <Text style={s.equationExpr}>{eq.expression}</Text>
-            </View>
-          ))}
-        </View>
-      )}
-
-      {section.highlights && section.highlights.length > 0 && (
-        <View style={s.kpiGrid}>
-          {section.highlights.map((h, i) => (
-            <View key={i} style={s.kpiCell}>
-              <Text style={s.kpiValue}>{h.value}<Text style={s.kpiUnit}>{h.unit ? ` ${h.unit}` : ""}</Text></Text>
-              <Text style={s.kpiLabel}>{h.label}</Text>
-            </View>
-          ))}
-        </View>
-      )}
-
-      {section.source && (
-        <Text style={s.sectionSource}>{section.source}</Text>
-      )}
-    </Card>
+    <View style={s.metricCell}>
+      <Ionicons name={icon} size={16} color={theme.colors.textMuted} />
+      <Text style={s.metricCellValue}>{value}</Text>
+      <Text style={s.metricCellLabel}>{label}</Text>
+    </View>
   );
 }
+
+// Section visual theme: pick icon + accent color based on section title keyword.
+function sectionTheme(title: string): { icon: any; color: string; bg: string } {
+  const t = title.toLowerCase();
+  if (t.includes("intro"))                      return { icon: "book-outline",          color: "#0a84ff", bg: "#dbeafe" };
+  if (t.includes("problem"))                    return { icon: "warning-outline",       color: "#dc2626", bg: "#fee2e2" };
+  if (t.includes("objective") || t.includes("goal")) return { icon: "flag-outline",     color: "#f59e0b", bg: "#fef3c7" };
+  if (t.includes("method") || t.includes("approach")) return { icon: "construct-outline", color: "#7c3aed", bg: "#ede9fe" };
+  if (t.includes("result") || t.includes("output") || t.includes("finding"))
+                                                return { icon: "stats-chart-outline",   color: "#10b981", bg: "#d1fae5" };
+  if (t.includes("future") || t.includes("next")) return { icon: "rocket-outline",      color: "#0891b2", bg: "#cffafe" };
+  if (t.includes("conclusion") || t.includes("summary")) return { icon: "checkmark-done-outline", color: "#059669", bg: "#d1fae5" };
+  if (t.includes("reference") || t.includes("citation")) return { icon: "link-outline", color: "#6b7280", bg: "#f3f4f6" };
+  return { icon: "albums-outline", color: theme.colors.primary, bg: theme.colors.primaryBg };
+}
+
+function kpiIcon(label: string): any {
+  const t = label.toLowerCase();
+  if (t.includes("efficiency"))            return "speedometer-outline";
+  if (t.includes("primary air"))           return "compass-outline";
+  if (t.includes("secondary air"))         return "compass-outline";
+  if (t.includes("o₂") || t.includes("o2") || t.includes("oxygen")) return "leaf-outline";
+  if (t.includes("steam"))                 return "water-outline";
+  if (t.includes("heat") || t.includes("temp")) return "thermometer-outline";
+  return "stats-chart-outline";
+}
+
+function SectionCard({ section, index }: { section: PaperSection; index: number }) {
+  const theming = sectionTheme(section.title);
+  return (
+    <View style={[s.sectionCardOuter, { marginTop: theme.spacing.md }]}>
+      <View style={[s.sectionAccent, { backgroundColor: theming.color }]} />
+      <View style={s.sectionCardInner}>
+        <View style={s.sectionHead}>
+          <View style={[s.sectionIconBox, { backgroundColor: theming.bg }]}>
+            <Ionicons name={theming.icon} size={18} color={theming.color} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={s.sectionStep}>SECTION {index + 1}</Text>
+            <Text style={s.sectionTitle}>{section.title}</Text>
+          </View>
+        </View>
+
+        {section.body && <Text style={s.sectionBody}>{section.body}</Text>}
+
+        {section.items && section.items.length > 0 && (
+          <View style={{ marginTop: section.body ? 12 : 0, gap: 10 }}>
+            {section.items.map((it, i) => (
+              <View key={i} style={s.bulletRow}>
+                <View style={[s.bulletNum, { backgroundColor: theming.color }]}>
+                  <Text style={s.bulletNumText}>{i + 1}</Text>
+                </View>
+                <Text style={[s.bulletItemText, { flex: 1 }]}>{it}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {section.equations && section.equations.length > 0 && (
+          <View style={{ marginTop: 12, gap: 8 }}>
+            {section.equations.map((eq, i) => (
+              <View key={i} style={[s.equationBox, { borderLeftColor: theming.color }]}>
+                <View style={s.equationHead}>
+                  <View style={[s.equationDot, { backgroundColor: theming.color }]} />
+                  <Text style={s.equationLabel}>{eq.label}</Text>
+                </View>
+                <Text style={s.equationExpr}>{eq.expression}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {section.highlights && section.highlights.length > 0 && (
+          <View style={s.kpiGrid}>
+            {section.highlights.map((h, i) => (
+              <View key={i} style={s.kpiCell}>
+                <View style={[s.kpiIconBubble, { backgroundColor: theming.bg }]}>
+                  <Ionicons name={kpiIcon(h.label)} size={14} color={theming.color} />
+                </View>
+                <View style={s.kpiValueRow}>
+                  <Text style={s.kpiValue}>{h.value}</Text>
+                  {h.unit && <Text style={s.kpiUnit}>{h.unit}</Text>}
+                </View>
+                <Text style={s.kpiLabel}>{h.label}</Text>
+                <View style={[s.kpiAccent, { backgroundColor: theming.color }]} />
+              </View>
+            ))}
+          </View>
+        )}
+
+        {section.source && (
+          <View style={s.sectionSourceRow}>
+            <Ionicons name="link-outline" size={12} color={theme.colors.textMuted} />
+            <Text style={s.sectionSource}>{section.source}</Text>
+          </View>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const STAGE_ORDER: Paper["stage"][] = ["outline", "draft", "review", "revise", "final", "submitted", "published"];
+function StagePipeline({ current }: { current: Paper["stage"] }) {
+  if (current === "rejected" || current === "accepted") {
+    return null; // edge cases — could be handled separately
+  }
+  const idx = STAGE_ORDER.indexOf(current);
+  return (
+    <View style={s.pipelineWrap}>
+      {STAGE_ORDER.map((st, i) => {
+        const isPast = i < idx;
+        const isCurrent = i === idx;
+        return (
+          <View key={st} style={{ flex: 1, alignItems: "center" }}>
+            <View style={s.pipelineBarRow}>
+              <View style={[s.pipelineBar, i === 0 && { opacity: 0 }, (isPast || isCurrent) ? s.pipelineBarFilled : null]} />
+              <View
+                style={[
+                  s.pipelineNode,
+                  isPast ? s.pipelineNodePast :
+                  isCurrent ? s.pipelineNodeCurrent :
+                  s.pipelineNodeFuture,
+                ]}
+              >
+                {isPast && <Ionicons name="checkmark" size={11} color="#fff" />}
+                {isCurrent && <View style={s.pipelineNodePulse} />}
+              </View>
+              <View style={[s.pipelineBar, i === STAGE_ORDER.length - 1 && { opacity: 0 }, isPast ? s.pipelineBarFilled : null]} />
+            </View>
+            <Text style={[s.pipelineLabel, isCurrent && s.pipelineLabelCurrent]} numberOfLines={1}>
+              {st}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 
 function DocumentsTab({ docs }: { docs: DocumentItem[] }) {
   const groups = useMemo(() => {
@@ -329,32 +508,100 @@ const s = StyleSheet.create({
   kwTag: { backgroundColor: theme.colors.bg, borderRadius: theme.radius.full, paddingHorizontal: 10, paddingVertical: 4 },
   kwTagText: { ...theme.font.small, color: theme.colors.text },
 
-  authorRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
+  // ── Hero header ─────────────────────────────────
+  heroOuter: { backgroundColor: theme.colors.surface, borderBottomWidth: 1, borderBottomColor: theme.colors.border },
+  heroInner: { padding: theme.spacing.lg, gap: 8 },
+  heroChips: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4, flexWrap: "wrap" },
+  heroCode: { ...theme.font.label, color: theme.colors.textMuted, fontWeight: "700", letterSpacing: 0.5 },
+  dotSep: { width: 3, height: 3, borderRadius: 2, backgroundColor: theme.colors.textDim },
+  heroTitle: { fontSize: 24, fontWeight: "800", color: theme.colors.text, lineHeight: 30, marginTop: 6 },
+  heroMetaRow: { flexDirection: "row", gap: 16, flexWrap: "wrap", marginTop: 8 },
+  heroMetaCell: { flexDirection: "row", alignItems: "center", gap: 4 },
+  heroMetaText: { ...theme.font.small, color: theme.colors.textMuted },
+  heroBottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: theme.spacing.md },
+  heroAvatars: { flexDirection: "row", alignItems: "center" },
+  heroAvatarWrap: { borderWidth: 2, borderColor: theme.colors.surface, borderRadius: 999 },
+  heroAuthorCount: { ...theme.font.small, color: theme.colors.textMuted, marginLeft: 8 },
+  heroDate: { ...theme.font.small, color: theme.colors.textDim },
+
+  // ── Stage pipeline ──────────────────────────────
+  pipelineWrap: { flexDirection: "row", marginTop: theme.spacing.md, marginBottom: 4 },
+  pipelineBarRow: { flexDirection: "row", alignItems: "center", width: "100%", height: 18 },
+  pipelineBar: { flex: 1, height: 2, backgroundColor: theme.colors.border },
+  pipelineBarFilled: { backgroundColor: theme.colors.success },
+  pipelineNode: { width: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  pipelineNodePast: { backgroundColor: theme.colors.success },
+  pipelineNodeCurrent: { backgroundColor: theme.colors.primary, borderWidth: 3, borderColor: theme.colors.primaryBg },
+  pipelineNodeFuture: { backgroundColor: theme.colors.surface, borderWidth: 1.5, borderColor: theme.colors.border },
+  pipelineNodePulse: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#fff" },
+  pipelineLabel: { ...theme.font.small, color: theme.colors.textDim, marginTop: 4, fontSize: 10 },
+  pipelineLabelCurrent: { color: theme.colors.primary, fontWeight: "700" },
+
+  // ── Abstract / Authors / Metrics card heads ─────
+  abstractCard: { backgroundColor: theme.colors.surface, borderRadius: theme.radius.lg, padding: theme.spacing.lg, borderWidth: 1, borderColor: theme.colors.border },
+  authorsCard: { backgroundColor: theme.colors.surface, borderRadius: theme.radius.lg, padding: theme.spacing.lg, borderWidth: 1, borderColor: theme.colors.border },
+  metricsCard: { backgroundColor: theme.colors.surface, borderRadius: theme.radius.lg, padding: theme.spacing.lg, borderWidth: 1, borderColor: theme.colors.border },
+  abstractHead: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 10 },
+  abstractIconBox: { width: 28, height: 28, borderRadius: 8, backgroundColor: theme.colors.primaryBg, alignItems: "center", justifyContent: "center" },
+  abstractTitle: { fontSize: 16, fontWeight: "700", color: theme.colors.text },
+  abstractBody: { ...theme.font.body, color: theme.colors.text, lineHeight: 22 },
+
+  // ── Authors row ─────────────────────────────────
+  authorRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: theme.colors.border },
+  authorOrderWrap: { width: 22, alignItems: "center" },
+  authorOrder: { ...theme.font.small, color: theme.colors.textDim, fontWeight: "700" },
   authorName: { ...theme.font.body, fontWeight: "600", color: theme.colors.text },
   authorMeta: { ...theme.font.small, color: theme.colors.textMuted },
-  correspondingText: { ...theme.font.small, color: theme.colors.textMuted, fontSize: 10 },
+  correspondingPill: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "#fef3c7", paddingHorizontal: 6, paddingVertical: 2, borderRadius: theme.radius.full },
+  correspondingText: { ...theme.font.small, color: theme.colors.warning, fontSize: 10, fontWeight: "600" },
 
-  sectionHead: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 },
-  sectionNum: { width: 22, height: 22, borderRadius: 11, backgroundColor: theme.colors.primaryBg, alignItems: "center", justifyContent: "center" },
-  sectionNumText: { ...theme.font.small, color: theme.colors.primary, fontWeight: "700" },
+  // ── Section card ────────────────────────────────
+  sectionCardOuter: { flexDirection: "row", backgroundColor: theme.colors.surface, borderRadius: theme.radius.lg, borderWidth: 1, borderColor: theme.colors.border, overflow: "hidden" },
+  sectionAccent: { width: 4 },
+  sectionCardInner: { flex: 1, padding: theme.spacing.lg },
+  sectionHead: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 8 },
+  sectionIconBox: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  sectionStep: { ...theme.font.small, color: theme.colors.textDim, fontWeight: "700", letterSpacing: 0.6, fontSize: 10 },
+  sectionTitle: { fontSize: 17, fontWeight: "700", color: theme.colors.text },
+  sectionBody: { ...theme.font.body, color: theme.colors.text, lineHeight: 22, marginTop: 4 },
+  sectionSourceRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 12 },
+  sectionSource: { ...theme.font.small, color: theme.colors.textMuted, fontStyle: "italic" },
 
-  bulletRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  bulletDot: { width: 18, height: 18, borderRadius: 9, backgroundColor: theme.colors.bg, alignItems: "center", justifyContent: "center", marginTop: 2 },
-  bulletDotText: { ...theme.font.small, color: theme.colors.text, fontWeight: "700", fontSize: 10 },
+  // ── Numbered items ──────────────────────────────
+  bulletRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  bulletNum: { width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", marginTop: 1 },
+  bulletNumText: { color: "#fff", fontSize: 11, fontWeight: "700" },
+  bulletItemText: { ...theme.font.body, color: theme.colors.text, lineHeight: 22 },
 
-  equationBox: { backgroundColor: theme.colors.bg, padding: 10, borderRadius: theme.radius.sm, borderLeftWidth: 3, borderLeftColor: theme.colors.primary },
-  equationLabel: { ...theme.font.small, color: theme.colors.textMuted, marginBottom: 2 },
-  equationExpr: { ...theme.font.body, color: theme.colors.text, fontFamily: "monospace" as any, fontSize: 13 },
+  // ── Equations ───────────────────────────────────
+  equationBox: { backgroundColor: theme.colors.bg, padding: 12, borderRadius: theme.radius.md, borderLeftWidth: 4, borderLeftColor: theme.colors.primary },
+  equationHead: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 6 },
+  equationDot: { width: 6, height: 6, borderRadius: 3 },
+  equationLabel: { ...theme.font.small, color: theme.colors.textMuted, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, fontSize: 10 },
+  equationExpr: { color: theme.colors.text, fontFamily: "monospace" as any, fontSize: 13.5, lineHeight: 20 },
 
-  kpiGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 },
-  kpiCell: { flexBasis: "48%", flexGrow: 1, backgroundColor: theme.colors.bg, padding: 10, borderRadius: theme.radius.sm, borderWidth: 1, borderColor: theme.colors.border },
-  kpiValue: { fontSize: 18, fontWeight: "700", color: theme.colors.text },
+  // ── KPI grid ────────────────────────────────────
+  kpiGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 12 },
+  kpiCell: { flexBasis: "47%", flexGrow: 1, backgroundColor: theme.colors.surface, padding: 12, borderRadius: theme.radius.md, borderWidth: 1, borderColor: theme.colors.border, position: "relative", overflow: "hidden" },
+  kpiIconBubble: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", marginBottom: 6 },
+  kpiValueRow: { flexDirection: "row", alignItems: "baseline", gap: 4 },
+  kpiValue: { fontSize: 22, fontWeight: "800", color: theme.colors.text },
   kpiUnit: { fontSize: 12, fontWeight: "500", color: theme.colors.textMuted },
   kpiLabel: { ...theme.font.small, color: theme.colors.textMuted, marginTop: 2 },
+  kpiAccent: { position: "absolute", left: 0, top: 0, bottom: 0, width: 3 },
 
-  sectionSource: { ...theme.font.small, color: theme.colors.textMuted, fontStyle: "italic", marginTop: 8 },
-
-  metricsTop: { flexDirection: "row", justifyContent: "space-between", marginBottom: 6 },
+  // ── Project metrics card ────────────────────────
+  progressHero: { flexDirection: "row", alignItems: "center", gap: 16, paddingVertical: 8, marginBottom: 8 },
+  progressBigValue: { fontSize: 30, fontWeight: "800", color: theme.colors.success },
+  metricsLabel: { ...theme.font.small, color: theme.colors.textMuted, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, fontSize: 10 },
+  metricsGrid: { flexDirection: "row", gap: 8, marginTop: 4 },
+  metricCell: { flex: 1, alignItems: "center", paddingVertical: 12, paddingHorizontal: 6, backgroundColor: theme.colors.bg, borderRadius: theme.radius.md, gap: 4 },
+  metricCellValue: { fontSize: 18, fontWeight: "700", color: theme.colors.text },
+  metricCellLabel: { ...theme.font.small, color: theme.colors.textMuted, fontSize: 10 },
+  metricsFooter: { marginTop: 12, gap: 6, paddingTop: 12, borderTopWidth: 1, borderTopColor: theme.colors.border },
+  metricFooterRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  metricFooterLabel: { ...theme.font.small, color: theme.colors.textMuted, flex: 1 },
+  metricFooterValue: { ...theme.font.small, color: theme.colors.text, fontWeight: "600" },
 
   comment: { paddingVertical: 10, borderTopWidth: 1, borderTopColor: theme.colors.border },
   commentInput: { borderWidth: 1, borderColor: theme.colors.border, borderRadius: theme.radius.md, padding: 10, minHeight: 70, color: theme.colors.text },
