@@ -35,6 +35,7 @@ export type FlowNodeBase = {
   inputs?: string[];      // bullet list of what goes in
   outputs?: string[];     // bullet list of what comes out
   related_equations?: string[];   // labels matching the equations array on the same section
+  equations?: { group?: string; label?: string; expression: string }[];   // step-specific formulas
 };
 export type FlowNode =
   | (FlowNodeBase & { id: string; type: "start" | "end"; label: string })
@@ -452,26 +453,138 @@ export const papers: Paper[] = [
                 {
                   id: "mb", type: "process", label: "Material Balance Construction",
                   icon: "swap-vertical-outline",
-                  description: "Write per-zone, per-species mass balances for drying, devolatilization, char combustion, and gas-phase reactions.",
+                  description: "Write per-zone, per-species mass balances for drying, devolatilization, char combustion, and gas-phase reactions. Reaction rates follow Arrhenius kinetics; the stoichiometry below is taken from the source pptx.",
                   inputs:  ["Fuel feed rate", "Primary / secondary air", "Moisture / volatile content"],
                   outputs: ["Per-zone species hold-up", "Volatile and char yields", "Flue-gas composition"],
                   related_equations: ["Material balance", "Flue-gas O₂"],
+                  equations: [
+                    {
+                      group: "Mass balance",
+                      expression: "m_i(t) = m_i(t − 1) + dm_i(t − 1)",
+                    },
+                    {
+                      group: "Rate equation",
+                      label: "Arrhenius",
+                      expression: "k_i = A_i · exp( − E_{A,i} / R T )",
+                    },
+                    {
+                      group: "Chemical Equation",
+                      label: "Devolatilisation — partial oxidation",
+                      expression:
+                        "C_a H_b O_c + (3a/4 − 3b/16 − c/2) O₂  →  (a/2 − b/8) CO₂ + (a/2 − b/8) CO + (b/4) CH₄",
+                    },
+                    {
+                      group: "Chemical Equation",
+                      label: "Volatile combustion",
+                      expression:
+                        "(a/2 − b/8) CO + (b/4) CH₄ + (a/4 + 7b/16) O₂  →  (a/2 + b/8) CO₂ + (b/2) H₂O",
+                    },
+                    {
+                      group: "Chemical Equation",
+                      label: "Char partial oxidation",
+                      expression: "C + (2/3) O₂  →  (1/3) CO₂ + (2/3) CO",
+                    },
+                    {
+                      group: "Chemical Equation",
+                      label: "CO oxidation",
+                      expression: "(2/3) CO + (1/3) O₂  →  (2/3) CO₂",
+                    },
+                  ],
                 },
                 {
                   id: "eb", type: "process", label: "Energy Balance Construction",
                   icon: "flame-outline",
-                  description: "Couple the species balances to thermal energy balances (input heat, output heat, wall radiation, ash and flue-gas losses).",
-                  inputs:  ["Fuel LHV", "Air enthalpy", "Wall radiation"],
-                  outputs: ["Furnace temperature profile", "Steam enthalpy rise", "Loss breakdown"],
+                  description: "Couple the species balances to thermal energy balances. The total input heat is decomposed into net calorific value of fuel and the sensible enthalpy of primary/secondary air; the output heat is decomposed into useful steam, dissipated heat, incomplete combustion, slag loss, and flue-gas loss.",
+                  inputs:  ["Fuel LHV (q_ncv)", "Primary / secondary air enthalpy", "Wall radiation"],
+                  outputs: ["Total input heat Q_in(t)", "Total output heat Q_out(t)", "Per-channel loss breakdown"],
                   related_equations: ["Energy balance — input heat", "Energy balance — output heat", "Furnace temperature"],
+                  equations: [
+                    {
+                      group: "Input heat",
+                      label: "Total input heat",
+                      expression: "Q_in(t) = Q_ncv(t) + Q_air,I(t) + Q_air,II(t)",
+                    },
+                    {
+                      group: "Input heat",
+                      label: "Net calorific contribution",
+                      expression: "Q_ncv(t) = m_A,in(t) · q_ncv(t)",
+                    },
+                    {
+                      group: "Input heat",
+                      label: "Primary air enthalpy",
+                      expression: "Q_air,I(t)  = u_air,I(t) · ( c_out,I(t)·T_out,I(t) − c_in,I(t)·T_in,I(t) )",
+                    },
+                    {
+                      group: "Input heat",
+                      label: "Secondary air enthalpy",
+                      expression: "Q_air,II(t) = u_air,II(t) · ( c_out,II(t)·T_out,II(t) − c_in,II(t)·T_in,II(t) )",
+                    },
+                    {
+                      group: "Output heat",
+                      label: "Total output heat",
+                      expression: "Q_out(t) = Q_steam(t) + Q_dis,heat(t) + Q_inc,solid(t) + Q_inc,gas(t) + Q_slag,loss(t) + Q_gas,loss(t)",
+                    },
+                    {
+                      group: "Output heat",
+                      label: "Useful steam",
+                      expression: "Q_steam(t) = S(t) · ( h_sh − h_ws )",
+                    },
+                    {
+                      group: "Output heat",
+                      label: "Dissipated heat (rated correlation)",
+                      expression: "Q_dis,heat(t) = 5.82 · ( S_rated )^0.62 / S(t)",
+                    },
+                    {
+                      group: "Output heat",
+                      label: "Incomplete combustion — solid",
+                      expression: "Q_inc,solid(t) = Q_inc,carbon(t) + Q_inc,volatile(t)",
+                    },
+                    {
+                      group: "Output heat",
+                      label: "Incomplete combustion — gas (CO + CH₄)",
+                      expression: "Q_inc,gas(t) = Q_CO · m_unre,CO(t) + Q_CH₄ · m_unre,CH₄(t)",
+                    },
+                    {
+                      group: "Output heat",
+                      label: "Slag loss",
+                      expression: "Q_slag,loss(t) = A_ar · ( m_E,n / t_E,block(t) ) · ( ( T_slag − T_0 ) · c_slag ) / ( 1 − φ_carbon^slag(t)% )",
+                    },
+                    {
+                      group: "Output heat",
+                      label: "Flue-gas loss",
+                      expression: "Q_gas,loss(t) = F_gas(t) · c_gas^( T_0 → T_gas ) · ( T_gas − T_0 )",
+                    },
+                  ],
                 },
                 {
                   id: "ef", type: "process", label: "Efficiency Equation Construction",
                   icon: "speedometer-outline",
-                  description: "Derive boiler efficiency, flue-gas O₂, furnace temperature, and steam-flow correlations as MIMO outputs of the dynamic model.",
-                  inputs:  ["Outputs of material + energy balances"],
-                  outputs: ["η, yO₂, T_furnace, ṁ_steam"],
+                  description: "Derive the three plant-level performance outputs — flue-gas oxygen content, furnace temperature, and steam flow / generation — as closed-form expressions over the species and energy balances above.",
+                  inputs:  ["Q_in / Q_out terms from energy balance", "Material balance outputs (m_unre, m_surplus)", "Geometry and rated values"],
+                  outputs: ["y_O₂(t)  — flue-gas oxygen content", "y_T(t)   — furnace temperature", "y_steam(t) — main steam flow"],
                   related_equations: ["Efficiency", "Steam flow / generation"],
+                  equations: [
+                    {
+                      group: "Flue gas oxygen content",
+                      label: "y_O₂(t)",
+                      expression: "y_O₂(t) = ( ( ξ − 1 ) · m_air(t) · 23% + m_surplus,O₂(t) ) / ( ρ_air · u_induce(t) ) × 100%",
+                    },
+                    {
+                      group: "Furnace temperature",
+                      label: "y_T(t)",
+                      expression: "y_T(t) = ( Q_in(t) − Q_dis,heat(t) − Q_inc,solid(t) − Q_inc,gas(t) − Q_slag,loss(t) ) / ( u_induce(t) · c_gas^( T_0 → T ) )  +  T_0",
+                    },
+                    {
+                      group: "Steam flow / generation",
+                      label: "Numerator term  A(t)",
+                      expression: "A(t) = Q_in(t) − Q_slag,loss(t) − Q_gas,loss(t) − Q_inc,solid(t) − Q_inc,gas(t)",
+                    },
+                    {
+                      group: "Steam flow / generation",
+                      label: "y_steam(t)  (quadratic root form)",
+                      expression: "y_steam(t) = ( A(t) + √( A(t)² − 4 ( h_sh − h_ws ) · 5.82 · ( S_rated )^0.62 ) ) / ( 2 ( h_sh − h_ws ) )",
+                    },
+                  ],
                 },
                 { id: "se", type: "end", label: "End", icon: "stop-circle" },
               ],

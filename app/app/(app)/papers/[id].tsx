@@ -584,7 +584,7 @@ function FlowBlock({
                 <View style={s.flowDetailMetaCol}>
                   <View style={s.flowDetailMetaHead}>
                     <Ionicons name="calculator-outline" size={12} color={accent} />
-                    <Text style={[s.flowDetailMetaTitle, { color: accent }]}>Equations</Text>
+                    <Text style={[s.flowDetailMetaTitle, { color: accent }]}>Linked equations</Text>
                   </View>
                   {node.related_equations.map((e, k) => (
                     <Text key={k} style={s.flowDetailMetaItem}>• {e}</Text>
@@ -593,6 +593,39 @@ function FlowBlock({
               )}
             </View>
           ) : null}
+
+          {/* Step-specific equations grouped by 'group' */}
+          {node.equations && node.equations.length > 0 && (
+            <View style={{ marginTop: 12 }}>
+              {Object.entries(
+                node.equations.reduce<Record<string, typeof node.equations>>((acc, eq) => {
+                  const g = eq.group ?? "Equations";
+                  (acc[g] = acc[g] ?? []).push(eq);
+                  return acc;
+                }, {}),
+              ).map(([group, eqs], gi) => (
+                <View key={gi} style={{ marginBottom: 10 }}>
+                  <View style={s.flowEqGroupHead}>
+                    <View style={[s.flowEqGroupBar, { backgroundColor: accent }]} />
+                    <Text style={[s.flowEqGroupTitle, { color: accent }]}>{group}</Text>
+                    {eqs.length > 1 && (
+                      <Text style={s.flowEqGroupCount}>{eqs.length}</Text>
+                    )}
+                  </View>
+                  <View style={{ gap: 8 }}>
+                    {eqs.map((eq, i) => (
+                      <View key={i} style={[s.flowEqBox, { borderLeftColor: accent }]}>
+                        {eq.label && (
+                          <Text style={s.flowEqLabel}>{eq.label}</Text>
+                        )}
+                        <Text style={s.flowEqExpr}>{eq.expression}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              ))}
+            </View>
+          )}
 
           {/* Decision criteria */}
           {isDecision && node.criteria && node.criteria.length > 0 && (
@@ -1000,6 +1033,17 @@ const s = StyleSheet.create({
     letterSpacing: 0.5, textTransform: "uppercase",
   },
   flowDetailMetaItem: { ...theme.font.small, color: theme.colors.text, lineHeight: 18, fontSize: 12 },
+
+  flowEqGroupHead: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 6 },
+  flowEqGroupBar: { width: 3, height: 14, borderRadius: 2 },
+  flowEqGroupTitle: { ...theme.font.small, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.5, fontSize: 11 },
+  flowEqGroupCount: { ...theme.font.small, color: theme.colors.textMuted, fontSize: 10 },
+  flowEqBox: {
+    backgroundColor: theme.colors.surface, padding: 10, borderRadius: theme.radius.sm,
+    borderLeftWidth: 3, borderWidth: 1, borderColor: theme.colors.border,
+  },
+  flowEqLabel: { ...theme.font.small, color: theme.colors.textMuted, fontWeight: "600", marginBottom: 4, fontSize: 11 },
+  flowEqExpr: { color: theme.colors.text, fontFamily: "monospace" as any, fontSize: 12.5, lineHeight: 19 },
 
   flowBranchesWrap: { gap: 6 },
   flowBranchTarget: {
