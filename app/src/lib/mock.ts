@@ -29,11 +29,18 @@ export type Author = {
   is_corresponding?: boolean;
 };
 
+export type FlowNodeBase = {
+  icon?: string;          // Ionicons name
+  description?: string;   // shown when the user expands the step
+  inputs?: string[];      // bullet list of what goes in
+  outputs?: string[];     // bullet list of what comes out
+  related_equations?: string[];   // labels matching the equations array on the same section
+};
 export type FlowNode =
-  | { id: string; type: "start" | "end"; label: string }
-  | { id: string; type: "process";       label: string }
-  | { id: string; type: "subflow";       label: string; expansion: FlowNode[] }
-  | { id: string; type: "decision";      label: string; branches: { label: string; to: string; loop?: boolean }[] };
+  | (FlowNodeBase & { id: string; type: "start" | "end"; label: string })
+  | (FlowNodeBase & { id: string; type: "process"; label: string })
+  | (FlowNodeBase & { id: string; type: "subflow"; label: string; expansion: FlowNode[] })
+  | (FlowNodeBase & { id: string; type: "decision"; label: string; criteria?: string[]; branches: { label: string; to: string; loop?: boolean }[] });
 
 export type FlowDiagram = {
   title?: string;
@@ -433,22 +440,61 @@ export const papers: Paper[] = [
           "A four-zone moving-grate model is built up from first principles. Mass and energy balances are written for each zone; chemical kinetics describe drying, devolatilization, char combustion, and gas-phase reactions. The MIMO dynamic system is integrated in MATLAB/Simulink. Latin Hypercube Sampling drives parametric sweeps over the operating envelope to generate the simulation dataset used for validation and UQ.",
         flow: {
           nodes: [
-            { id: "start",   type: "start",    label: "Start" },
-            { id: "physico", type: "subflow",  label: "Construction of physicochemical model",
+            {
+              id: "start", type: "start", label: "Start", icon: "play-circle",
+              description: "Begin the methodology pipeline. Inputs include plant geometry, fuel composition, and target operating point.",
+            },
+            {
+              id: "physico", type: "subflow", label: "Construction of physicochemical model",
+              icon: "construct", description: "Build the four-zone moving-grate physicochemical model from first principles. Tap Zoom in to see the inner steps.",
               expansion: [
-                { id: "ss",  type: "start",   label: "Start" },
-                { id: "mb",  type: "process", label: "Material Balance Construction" },
-                { id: "eb",  type: "process", label: "Energy Balance Construction" },
-                { id: "ef",  type: "process", label: "Efficiency Equation Construction" },
-                { id: "se",  type: "end",     label: "End" },
-              ] },
-            { id: "model",   type: "process",  label: "Model Construction" },
-            { id: "val",     type: "decision", label: "Validation",
+                { id: "ss", type: "start", label: "Start", icon: "play-circle" },
+                {
+                  id: "mb", type: "process", label: "Material Balance Construction",
+                  icon: "swap-vertical-outline",
+                  description: "Write per-zone, per-species mass balances for drying, devolatilization, char combustion, and gas-phase reactions.",
+                  inputs:  ["Fuel feed rate", "Primary / secondary air", "Moisture / volatile content"],
+                  outputs: ["Per-zone species hold-up", "Volatile and char yields", "Flue-gas composition"],
+                  related_equations: ["Material balance", "Flue-gas O₂"],
+                },
+                {
+                  id: "eb", type: "process", label: "Energy Balance Construction",
+                  icon: "flame-outline",
+                  description: "Couple the species balances to thermal energy balances (input heat, output heat, wall radiation, ash and flue-gas losses).",
+                  inputs:  ["Fuel LHV", "Air enthalpy", "Wall radiation"],
+                  outputs: ["Furnace temperature profile", "Steam enthalpy rise", "Loss breakdown"],
+                  related_equations: ["Energy balance — input heat", "Energy balance — output heat", "Furnace temperature"],
+                },
+                {
+                  id: "ef", type: "process", label: "Efficiency Equation Construction",
+                  icon: "speedometer-outline",
+                  description: "Derive boiler efficiency, flue-gas O₂, furnace temperature, and steam-flow correlations as MIMO outputs of the dynamic model.",
+                  inputs:  ["Outputs of material + energy balances"],
+                  outputs: ["η, yO₂, T_furnace, ṁ_steam"],
+                  related_equations: ["Efficiency", "Steam flow / generation"],
+                },
+                { id: "se", type: "end", label: "End", icon: "stop-circle" },
+              ],
+            },
+            {
+              id: "model", type: "process", label: "Model Construction", icon: "code-slash-outline",
+              description: "Assemble the validated physicochemical sub-models into a MIMO Simulink model and exercise it via Latin Hypercube Sampling over the operating envelope.",
+              inputs:  ["Sub-model parameters", "LHS sample set"],
+              outputs: ["Simulation dataset", "MIMO transfer maps"],
+            },
+            {
+              id: "val", type: "decision", label: "Validation", icon: "shield-checkmark-outline",
+              description: "Compare model outputs against H. Ding et al. operating point and plant data. Pass criteria: efficiency within ±2%, all KPIs within engineering tolerance.",
+              criteria: ["Boiler efficiency within ±2%", "Steam flow within ±5%", "Flue-gas O₂ within ±1 vol%"],
               branches: [
                 { label: "No",  to: "model", loop: true },
                 { label: "Yes", to: "end" },
-              ] },
-            { id: "end",     type: "end",      label: "End" },
+              ],
+            },
+            {
+              id: "end", type: "end", label: "End", icon: "stop-circle",
+              description: "Validated model is ready for digital-twin integration and operational optimization.",
+            },
           ],
         },
         equations: [

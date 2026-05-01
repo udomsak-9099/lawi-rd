@@ -466,6 +466,7 @@ function FlowDiagramView({ flow, accent, accentBg }: { flow: FlowDiagram; accent
                 accentBg={accentBg}
                 expanded={!!expanded[node.id]}
                 onToggle={() => setExpanded((e) => ({ ...e, [node.id]: !e[node.id] }))}
+                stepNum={idx + 1}
               />
               {!isLast && <FlowConnector accent={accent} />}
             </View>
@@ -487,141 +488,190 @@ function FlowConnector({ accent, height = 28 }: { accent: string; height?: numbe
   );
 }
 
+// All flow blocks share the same width and inner padding (uniform 'step card').
 function FlowBlock({
-  node, accent, accentBg, expanded, onToggle,
-}: { node: FlowNode; accent: string; accentBg: string; expanded: boolean; onToggle: () => void }) {
-  if (node.type === "start" || node.type === "end") {
-    return (
-      <View style={[s.flowOval, { backgroundColor: accentBg, borderColor: accent }]}>
-        <Ionicons
-          name={node.type === "start" ? "play-circle" : "stop-circle"}
-          size={14}
-          color={accent}
-        />
-        <Text style={[s.flowOvalText, { color: accent }]}>{node.label}</Text>
-      </View>
-    );
-  }
+  node, accent, accentBg, expanded, onToggle, stepNum,
+}: { node: FlowNode; accent: string; accentBg: string; expanded: boolean; onToggle: () => void; stepNum: number }) {
+  const isTerminal = node.type === "start" || node.type === "end";
+  const isDecision = node.type === "decision";
+  const isSubflow  = node.type === "subflow";
 
-  if (node.type === "decision") {
-    return <FlowDecision node={node} accent={accent} accentBg={accentBg} />;
-  }
+  const typeLabel =
+    node.type === "start" ? "START" :
+    node.type === "end" ? "END" :
+    node.type === "subflow" ? "SUB-PROCESS" :
+    node.type === "decision" ? "DECISION" :
+    "PROCESS";
 
-  if (node.type === "subflow") {
-    return (
-      <View>
-        <Pressable
-          onPress={onToggle}
-          style={[
-            s.flowProcess,
-            { borderColor: accent, backgroundColor: theme.colors.surface, paddingVertical: 14 },
-          ]}
-        >
-          <View style={[s.flowSubflowMark, { backgroundColor: accent }]}>
-            <Ionicons name="git-merge-outline" size={14} color="#fff" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={s.flowProcessLabelSm}>SUB-PROCESS</Text>
-            <Text style={s.flowProcessText}>{node.label}</Text>
-          </View>
-          <View style={[s.flowExpandBadge, { backgroundColor: accentBg }]}>
-            <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={14} color={accent} />
-            <Text style={[s.flowExpandText, { color: accent }]}>{expanded ? "Hide" : "Zoom in"}</Text>
-          </View>
-        </Pressable>
-        {expanded && (
-          <View style={s.flowExpansionShell}>
-            <View style={[s.flowExpansionRail, { backgroundColor: accent }]} />
-            <View style={[s.flowExpansionInner, { borderColor: accent, backgroundColor: accentBg + "55" }]}>
-              <View style={s.flowExpansionHead}>
-                <Ionicons name="search-outline" size={11} color={accent} />
-                <Text style={[s.flowExpansionTitle, { color: accent }]}>Inner flow</Text>
-              </View>
-              <View style={s.flowList}>
-                {node.expansion.map((sub, i) => (
-                  <View key={sub.id}>
-                    <FlowBlock node={sub} accent={accent} accentBg={accentBg} expanded={false} onToggle={() => {}} />
-                    {i < node.expansion.length - 1 && <FlowConnector accent={accent} height={22} />}
-                  </View>
-                ))}
-              </View>
-            </View>
-          </View>
-        )}
-      </View>
-    );
-  }
+  const defaultIcon =
+    node.type === "start"    ? "play-circle" :
+    node.type === "end"      ? "stop-circle" :
+    node.type === "subflow"  ? "layers-outline" :
+    node.type === "decision" ? "help-circle" :
+    "ellipse-outline";
 
-  // process node
   return (
-    <View style={[s.flowProcess, { borderColor: accent, backgroundColor: theme.colors.surface }]}>
-      <View style={[s.flowProcessDot, { backgroundColor: accent }]} />
-      <Text style={s.flowProcessText}>{node.label}</Text>
+    <View>
+      <Pressable onPress={onToggle} style={({ pressed }) => [
+        s.flowCard,
+        {
+          borderColor: accent,
+          backgroundColor: pressed ? accentBg : theme.colors.surface,
+          borderLeftWidth: isTerminal ? 4 : 2,
+          borderStyle: isSubflow ? "dashed" : "solid",
+        },
+      ]}>
+        <View style={s.flowStepCol}>
+          <Text style={s.flowStepLabel}>STEP {stepNum}</Text>
+          <View style={[s.flowSymbolBox, { backgroundColor: accentBg, borderColor: accent }]}>
+            <Ionicons name={(node.icon ?? defaultIcon) as any} size={20} color={accent} />
+          </View>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[s.flowTypeLabel, { color: accent }]}>{typeLabel}</Text>
+          <Text style={s.flowCardTitle}>{node.label}</Text>
+          {isDecision && node.criteria && node.criteria.length > 0 && !expanded && (
+            <Text style={s.flowSubText} numberOfLines={1}>
+              {node.criteria.length} criteria · tap to view
+            </Text>
+          )}
+          {isSubflow && !expanded && (
+            <Text style={s.flowSubText} numberOfLines={1}>
+              {node.expansion.length} inner steps · tap to zoom in
+            </Text>
+          )}
+          {!isDecision && !isSubflow && node.description && !expanded && (
+            <Text style={s.flowSubText} numberOfLines={1}>{node.description}</Text>
+          )}
+        </View>
+        <Ionicons
+          name={expanded ? "chevron-up" : "chevron-forward"}
+          size={18}
+          color={theme.colors.textMuted}
+        />
+      </Pressable>
+
+      {expanded && (
+        <View style={[s.flowDetail, { borderColor: accent, backgroundColor: accentBg + "33" }]}>
+          {node.description && <Text style={s.flowDetailBody}>{node.description}</Text>}
+
+          {/* Inputs / Outputs / Equations */}
+          {(node.inputs?.length || node.outputs?.length || node.related_equations?.length) ? (
+            <View style={s.flowDetailMetaGrid}>
+              {node.inputs && node.inputs.length > 0 && (
+                <View style={s.flowDetailMetaCol}>
+                  <View style={s.flowDetailMetaHead}>
+                    <Ionicons name="arrow-down-circle-outline" size={12} color={accent} />
+                    <Text style={[s.flowDetailMetaTitle, { color: accent }]}>Inputs</Text>
+                  </View>
+                  {node.inputs.map((i, k) => (
+                    <Text key={k} style={s.flowDetailMetaItem}>• {i}</Text>
+                  ))}
+                </View>
+              )}
+              {node.outputs && node.outputs.length > 0 && (
+                <View style={s.flowDetailMetaCol}>
+                  <View style={s.flowDetailMetaHead}>
+                    <Ionicons name="arrow-up-circle-outline" size={12} color={accent} />
+                    <Text style={[s.flowDetailMetaTitle, { color: accent }]}>Outputs</Text>
+                  </View>
+                  {node.outputs.map((o, k) => (
+                    <Text key={k} style={s.flowDetailMetaItem}>• {o}</Text>
+                  ))}
+                </View>
+              )}
+              {node.related_equations && node.related_equations.length > 0 && (
+                <View style={s.flowDetailMetaCol}>
+                  <View style={s.flowDetailMetaHead}>
+                    <Ionicons name="calculator-outline" size={12} color={accent} />
+                    <Text style={[s.flowDetailMetaTitle, { color: accent }]}>Equations</Text>
+                  </View>
+                  {node.related_equations.map((e, k) => (
+                    <Text key={k} style={s.flowDetailMetaItem}>• {e}</Text>
+                  ))}
+                </View>
+              )}
+            </View>
+          ) : null}
+
+          {/* Decision criteria */}
+          {isDecision && node.criteria && node.criteria.length > 0 && (
+            <View style={{ marginTop: 8 }}>
+              <View style={s.flowDetailMetaHead}>
+                <Ionicons name="checkmark-done-outline" size={12} color={accent} />
+                <Text style={[s.flowDetailMetaTitle, { color: accent }]}>Pass criteria</Text>
+              </View>
+              {node.criteria.map((c, k) => (
+                <Text key={k} style={s.flowDetailMetaItem}>• {c}</Text>
+              ))}
+            </View>
+          )}
+
+          {/* Decision branches */}
+          {isDecision && (
+            <View style={[s.flowBranchesWrap, { marginTop: 10 }]}>
+              {node.branches.map((b, i) => {
+                const tone = b.loop ? theme.colors.danger : theme.colors.success;
+                const toneBg = b.loop ? "#fef2f2" : "#f0fdf4";
+                return (
+                  <View
+                    key={i}
+                    style={[s.flowBranchTarget, { borderColor: tone, backgroundColor: toneBg, borderLeftWidth: 4 }]}
+                  >
+                    <View style={[s.flowBranchKey, { backgroundColor: tone, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4, minWidth: 38 }]}>
+                      <Text style={s.flowBranchKeyText}>{b.label}</Text>
+                    </View>
+                    <Ionicons
+                      name={b.loop ? "arrow-undo-outline" : "checkmark-circle"}
+                      size={14}
+                      color={tone}
+                    />
+                    <Text style={[s.flowBranchTargetText, { color: tone }]}>
+                      {b.loop ? `loop back to "${b.to}"` : `continue to "${b.to}"`}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+
+          {/* Sub-flow inner steps as their own cards */}
+          {isSubflow && (
+            <View style={{ marginTop: 8, gap: 0 }}>
+              <View style={s.flowDetailMetaHead}>
+                <Ionicons name="search-outline" size={12} color={accent} />
+                <Text style={[s.flowDetailMetaTitle, { color: accent }]}>Inner flow</Text>
+              </View>
+              <View style={{ height: 6 }} />
+              <NestedFlowList nodes={node.expansion} accent={accent} accentBg={accentBg} />
+            </View>
+          )}
+        </View>
+      )}
     </View>
   );
 }
 
-function FlowDecision({
-  node, accent, accentBg,
-}: { node: Extract<FlowNode, { type: "decision" }>; accent: string; accentBg: string }) {
-  // Draw a real diamond using SVG with the label overlaid via absolute View.
-  const W = 220;
-  const H = 110;
-  const cx = W / 2, cy = H / 2;
+function NestedFlowList({ nodes, accent, accentBg }: { nodes: FlowNode[]; accent: string; accentBg: string }) {
+  const [innerExpanded, setInnerExpanded] = useState<Record<string, boolean>>({});
   return (
-    <View style={s.flowDecisionWrap}>
-      {/* Diamond */}
-      <View style={{ width: W, height: H, alignSelf: "center" }}>
-        <Svg width={W} height={H}>
-          <Polygon
-            points={`${cx},2 ${W - 2},${cy} ${cx},${H - 2} 2,${cy}`}
-            fill={accentBg}
-            stroke={accent}
-            strokeWidth={2}
-            strokeLinejoin="round"
-          />
-        </Svg>
-        <View style={[s.flowDecisionLabel, { width: W, height: H }]} pointerEvents="none">
-          <Ionicons name="help-circle" size={14} color={accent} />
-          <Text style={[s.flowDecisionText, { color: accent }]} numberOfLines={2}>{node.label}</Text>
-        </View>
-      </View>
-
-      {/* Branch tracks */}
-      <View style={s.flowBranchesWrap}>
-        {node.branches.map((b, i) => {
-          const tone = b.loop ? theme.colors.danger : theme.colors.success;
-          const toneBg = b.loop ? "#fef2f2" : "#f0fdf4";
-          return (
-            <View key={i} style={s.flowBranchRow}>
-              <View style={[s.flowBranchKey, { backgroundColor: tone }]}>
-                <Text style={s.flowBranchKeyText}>{b.label}</Text>
-              </View>
-              <View style={s.flowBranchLineWrap}>
-                <Svg width={28} height={14}>
-                  <Path
-                    d={`M0 7 L20 7`}
-                    stroke={tone}
-                    strokeWidth={2}
-                    strokeDasharray={b.loop ? "3,3" : ""}
-                  />
-                  <Polygon points="20,2 28,7 20,12" fill={tone} />
-                </Svg>
-              </View>
-              <View style={[s.flowBranchTarget, { borderColor: tone, backgroundColor: toneBg }]}>
-                <Ionicons
-                  name={b.loop ? "arrow-undo-outline" : "checkmark-circle"}
-                  size={13}
-                  color={tone}
-                />
-                <Text style={[s.flowBranchTargetText, { color: tone }]}>
-                  {b.loop ? `loop back to "${b.to}"` : `continue to "${b.to}"`}
-                </Text>
-              </View>
-            </View>
-          );
-        })}
-      </View>
+    <View>
+      {nodes.map((node, idx) => {
+        const isLast = idx === nodes.length - 1;
+        return (
+          <View key={node.id}>
+            <FlowBlock
+              node={node}
+              accent={accent}
+              accentBg={accentBg}
+              expanded={!!innerExpanded[node.id]}
+              onToggle={() => setInnerExpanded((e) => ({ ...e, [node.id]: !e[node.id] }))}
+              stepNum={idx + 1}
+            />
+            {!isLast && <FlowConnector accent={accent} height={20} />}
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -916,40 +966,49 @@ const s = StyleSheet.create({
   flowHeaderMeta: { ...theme.font.small, color: theme.colors.textMuted, marginLeft: "auto" },
   flowList: { alignItems: "stretch", gap: 0 },
 
-  flowOval: {
-    alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6,
-    paddingHorizontal: 22, paddingVertical: 8, borderRadius: 999, borderWidth: 2,
+  // Uniform clickable step card
+  flowCard: {
+    flexDirection: "row", alignItems: "center", gap: 12,
+    paddingHorizontal: 12, paddingVertical: 12, minHeight: 76,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.md, borderWidth: 1.5,
   },
-  flowOvalText: { ...theme.font.body, fontWeight: "700" },
-
-  flowProcess: {
-    backgroundColor: theme.colors.surface, paddingHorizontal: 14, paddingVertical: 12,
-    borderRadius: theme.radius.md, borderWidth: 2, alignItems: "center",
-    flexDirection: "row", justifyContent: "flex-start", gap: 10,
+  flowStepCol: { alignItems: "center", gap: 4, width: 56 },
+  flowStepLabel: { ...theme.font.small, color: theme.colors.textDim, fontSize: 9, fontWeight: "700", letterSpacing: 0.4 },
+  flowSymbolBox: {
+    width: 40, height: 40, borderRadius: theme.radius.md,
+    alignItems: "center", justifyContent: "center", borderWidth: 1.5,
   },
-  flowProcessDot: { width: 8, height: 8, borderRadius: 4, marginLeft: 4 },
-  flowProcessText: { ...theme.font.body, color: theme.colors.text, fontWeight: "600", flex: 1, textAlign: "center" },
-  flowProcessLabelSm: { ...theme.font.small, color: theme.colors.textMuted, fontSize: 9, fontWeight: "700", letterSpacing: 0.5, textTransform: "uppercase", marginBottom: 2 },
-  flowSubflowMark: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
-  flowExpandBadge: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 10, paddingVertical: 4, borderRadius: theme.radius.full },
-  flowExpandText: { ...theme.font.small, fontWeight: "700", fontSize: 10 },
+  flowTypeLabel: {
+    ...theme.font.small, fontSize: 9, fontWeight: "700",
+    letterSpacing: 0.5, textTransform: "uppercase", marginBottom: 2,
+  },
+  flowCardTitle: { ...theme.font.body, fontWeight: "700", color: theme.colors.text },
+  flowSubText: { ...theme.font.small, color: theme.colors.textMuted, marginTop: 3, fontSize: 11 },
 
-  flowExpansionShell: { flexDirection: "row", marginTop: 8 },
-  flowExpansionRail: { width: 3, marginLeft: 22, marginRight: 10, borderRadius: 2 },
-  flowExpansionInner: { flex: 1, borderWidth: 1, borderRadius: theme.radius.md, padding: 12 },
-  flowExpansionHead: { flexDirection: "row", alignItems: "center", gap: 4, marginBottom: 10 },
-  flowExpansionTitle: { ...theme.font.small, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5, fontSize: 10 },
+  flowDetail: {
+    marginTop: -2, marginLeft: 22, marginRight: 4,
+    paddingHorizontal: 14, paddingVertical: 12, borderRadius: theme.radius.md,
+    borderWidth: 1, borderTopLeftRadius: 0,
+  },
+  flowDetailBody: { ...theme.font.body, color: theme.colors.text, lineHeight: 20, fontSize: 13 },
+  flowDetailMetaGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 10 },
+  flowDetailMetaCol: { flexBasis: 130, flexGrow: 1, minWidth: 130 },
+  flowDetailMetaHead: { flexDirection: "row", alignItems: "center", gap: 4, marginBottom: 4 },
+  flowDetailMetaTitle: {
+    ...theme.font.small, fontSize: 9, fontWeight: "700",
+    letterSpacing: 0.5, textTransform: "uppercase",
+  },
+  flowDetailMetaItem: { ...theme.font.small, color: theme.colors.text, lineHeight: 18, fontSize: 12 },
 
-  flowDecisionWrap: { alignItems: "stretch", gap: 12 },
-  flowDecisionLabel: { position: "absolute", top: 0, left: 0, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 4, paddingHorizontal: 28 },
-  flowDecisionText: { ...theme.font.body, fontWeight: "700", textAlign: "center" },
-
-  flowBranchesWrap: { gap: 8, alignSelf: "stretch" },
-  flowBranchRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  flowBranchKey: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: theme.radius.sm, minWidth: 44, alignItems: "center" },
+  flowBranchesWrap: { gap: 6 },
+  flowBranchTarget: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    paddingHorizontal: 10, paddingVertical: 8,
+    borderRadius: theme.radius.sm, borderWidth: 1,
+  },
+  flowBranchKey: { alignItems: "center", justifyContent: "center" },
   flowBranchKeyText: { color: "#fff", fontWeight: "800", fontSize: 11 },
-  flowBranchLineWrap: { width: 28, alignItems: "center", justifyContent: "center" },
-  flowBranchTarget: { flex: 1, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: theme.radius.sm, borderWidth: 1 },
   flowBranchTargetText: { ...theme.font.small, fontWeight: "600", flex: 1 },
 
   // ── Equations ───────────────────────────────────
