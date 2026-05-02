@@ -123,16 +123,22 @@ create index pu_task_idx on progress_updates(task_id, reported_on desc);
 
 create or replace function public.scurve_actual(p_project_id uuid)
 returns table (as_of date, cum_percent numeric) language sql stable as $$
-  with weighted as (
+  with totals as (
+    select coalesce(sum(coalesce(weight, 1)), 0)::numeric as total_w
+    from tasks where project_id = p_project_id
+  ),
+  weighted as (
     select pu.reported_on as d,
-           sum(pu.percent_complete * coalesce(t.weight,1))
-             / nullif(sum(coalesce(t.weight,1)) over (), 0) as pct
+           sum(pu.percent_complete * coalesce(t.weight, 1))::numeric as wsum
     from progress_updates pu
     join tasks t on t.id = pu.task_id
     where t.project_id = p_project_id
     group by pu.reported_on
   )
-  select d, sum(pct) over (order by d) from weighted order by d;
+  select w.d,
+         sum(w.wsum) over (order by w.d) / nullif((select total_w from totals), 0) as cum_percent
+  from weighted w
+  order by w.d;
 $$;
 
 create or replace function public.scurve_planned(p_project_id uuid, p_baseline_id uuid)

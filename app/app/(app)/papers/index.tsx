@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { Link } from "expo-router";
+import { Link, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { universities, publishers, authorsOfPaper, type Paper } from "@/lib/mock";
-import { useCurrentUser, visiblePapers } from "@/lib/session";
-import { Avatar, Badge, Card, Chip } from "@/components/ui";
+import { universities, publishers, programmes, authorsOfPaper, type Paper } from "@/lib/mock";
+import { useCurrentUser, visiblePapers, isEic } from "@/lib/session";
+import { useDataStore } from "@/lib/store";
+import { Avatar, Badge, Button, Card, Chip } from "@/components/ui";
 import { theme } from "@/lib/theme";
 
 const STAGES = ["all", "outline", "draft", "review", "revise", "final", "submitted", "accepted", "published"] as const;
@@ -12,10 +13,31 @@ const STAGES = ["all", "outline", "draft", "review", "revise", "final", "submitt
 export default function PapersScreen() {
   const me = useCurrentUser();
   const myPapers = visiblePapers(me);
+  const addPaper = useDataStore((s) => s.addPaper);
   const [q, setQ] = useState("");
   const [stage, setStage] = useState<typeof STAGES[number]>("all");
   const [uni, setUni] = useState<string>("all");
   const [pub, setPub] = useState<string>("all");
+  const [showNew, setShowNew] = useState(false);
+  const [nf, setNf] = useState({ title: "", target_journal: "", lead_university: "UTCC", publisher_code: "elsevier" as Paper["publisher_code"], project_id: programmes[0]?.id ?? "prj-co2", abstract: "" });
+
+  const submitNew = () => {
+    const paper = addPaper({
+      title: nf.title.trim(),
+      lead_university: nf.lead_university,
+      publisher_code: nf.publisher_code,
+      target_journal: nf.target_journal.trim() || "TBD",
+      stage: "outline",
+      abstract: nf.abstract.trim() || "Abstract pending — capture from outline.",
+      keywords: [],
+      authors: [{ user_id: me.id, project_role: "lead", order: 1, is_corresponding: true }],
+      project_id: nf.project_id,
+      updated_at: new Date().toISOString(),
+    });
+    setShowNew(false);
+    setNf({ title: "", target_journal: "", lead_university: "UTCC", publisher_code: "elsevier", project_id: programmes[0]?.id ?? "prj-co2", abstract: "" });
+    router.push(`/(app)/papers/${paper.id}` as any);
+  };
 
   const filtered = useMemo(() => {
     return myPapers.filter((p) => {
@@ -80,7 +102,68 @@ export default function PapersScreen() {
             ))}
           </FilterRow>
 
-          <Text style={s.resultCount}>{filtered.length} of {myPapers.length} papers visible to you</Text>
+          <View style={s.headerActionsRow}>
+            <Text style={s.resultCount}>{filtered.length} of {myPapers.length} papers visible to you</Text>
+            <Pressable onPress={() => setShowNew((v) => !v)} style={s.newBtn}>
+              <Ionicons name={showNew ? "close" : "add"} size={14} color={theme.colors.primary} />
+              <Text style={s.newBtnText}>{showNew ? "Cancel" : "New paper"}</Text>
+            </Pressable>
+          </View>
+
+          {showNew && (
+            <Card style={{ marginBottom: theme.spacing.md }}>
+              <Text style={s.formLabel}>Title</Text>
+              <TextInput
+                value={nf.title}
+                onChangeText={(t) => setNf({ ...nf, title: t })}
+                placeholder="e.g. AI for Combustion Tuning of WtE Plants"
+                style={s.input}
+                placeholderTextColor={theme.colors.textDim}
+              />
+
+              <Text style={s.formLabel}>Target journal</Text>
+              <TextInput
+                value={nf.target_journal}
+                onChangeText={(t) => setNf({ ...nf, target_journal: t })}
+                placeholder="e.g. Applied Energy"
+                style={s.input}
+                placeholderTextColor={theme.colors.textDim}
+              />
+
+              <Text style={s.formLabel}>Lead university</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4 }}>
+                {universities.map((u) => (
+                  <Chip key={u.code} label={u.code} active={nf.lead_university === u.code} onPress={() => setNf({ ...nf, lead_university: u.code })} />
+                ))}
+              </ScrollView>
+
+              <Text style={s.formLabel}>Publisher</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4 }}>
+                {publishers.map((p) => (
+                  <Chip key={p.code} label={p.name} active={nf.publisher_code === p.code} onPress={() => setNf({ ...nf, publisher_code: p.code as any })} />
+                ))}
+              </ScrollView>
+
+              <Text style={s.formLabel}>Programme</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4 }}>
+                {programmes.map((p) => (
+                  <Chip key={p.id} label={p.name} active={nf.project_id === p.id} onPress={() => setNf({ ...nf, project_id: p.id })} />
+                ))}
+              </ScrollView>
+
+              <Text style={s.formLabel}>Abstract (optional)</Text>
+              <TextInput
+                value={nf.abstract}
+                onChangeText={(t) => setNf({ ...nf, abstract: t })}
+                placeholder="One-paragraph summary"
+                multiline
+                style={[s.input, { minHeight: 60 }]}
+                placeholderTextColor={theme.colors.textDim}
+              />
+              <View style={{ height: 8 }} />
+              <Button label="Create paper" onPress={submitNew} disabled={!nf.title.trim()} full />
+            </Card>
+          )}
         </View>
       }
       renderItem={({ item }) => <PaperRow paper={item} />}
@@ -183,4 +266,10 @@ const s = StyleSheet.create({
   tag: { ...theme.font.small, color: theme.colors.textMuted },
 
   empty: { textAlign: "center", color: theme.colors.textMuted, marginTop: 40 },
+
+  headerActionsRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: theme.spacing.sm, marginBottom: theme.spacing.md },
+  newBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: theme.radius.full, borderWidth: 1, borderColor: theme.colors.primary },
+  newBtnText: { ...theme.font.label, color: theme.colors.primary, fontWeight: "600" },
+  formLabel: { ...theme.font.label, color: theme.colors.textMuted, marginTop: 8, marginBottom: 4 },
+  input: { borderWidth: 1, borderColor: theme.colors.border, borderRadius: theme.radius.md, padding: 8, fontSize: 14, color: theme.colors.text, marginBottom: 4 },
 });

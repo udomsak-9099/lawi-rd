@@ -2,15 +2,30 @@
   "expo": {
     "name": "LAWI R&D",
     "slug": "lawi-rd",
+    "owner": "udomsak",
     "version": "0.1.0",
     "orientation": "portrait",
     "scheme": "lawird",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "ios": { "supportsTablet": true, "bundleIdentifier": "org.lawi.rd" },
-    "android": { "package": "org.lawi.rd" },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "org.lawi.rd",
+      "buildNumber": "1",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCameraUsageDescription": "LAWI R&D uses the camera to scan QR codes for connecting Zotero / Mendeley accounts and to capture document attachments.",
+        "NSPhotoLibraryUsageDescription": "LAWI R&D needs access to your photos so you can attach figures and screenshots to papers and books."
+      },
+      "associatedDomains": ["applinks:lawi-rd.vercel.app"]
+    },
+    "android": {
+      "package": "org.lawi.rd",
+      "versionCode": 1
+    },
     "web": { "bundler": "metro", "output": "static" },
     "plugins": ["expo-router"],
-    "experiments": { "typedRoutes": true }
+    "experiments": { "typedRoutes": true },
+    "runtimeVersion": { "policy": "appVersion" }
   }
 }
