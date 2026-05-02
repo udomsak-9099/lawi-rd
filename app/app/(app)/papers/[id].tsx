@@ -8,8 +8,9 @@ import {
   docsForPaper, userById,
   tasksForProject, universityByCode, publisherByCode,
   referencesOfPaper, formatVancouverAuthors,
+  journalStatusLabel, JOURNAL_FLOW,
   type DocumentItem, type PaperSection, type Paper, type BibItem,
-  type FlowNode, type FlowDiagram,
+  type FlowNode, type FlowDiagram, type JournalStatus,
 } from "@/lib/mock";
 import { useDataStore } from "@/lib/store";
 import { useCurrentUser, canSeePaper } from "@/lib/session";
@@ -56,6 +57,8 @@ export default function PaperDetail() {
   const addComment = useDataStore((s) => s.addComment);
   const resolveComment = useDataStore((s) => s.resolveComment);
   const setPaperStage = useDataStore((s) => s.setPaperStage);
+  const setJournalStatus = useDataStore((s) => s.setJournalStatus);
+  const recordSubmission = useDataStore((s) => s.recordSubmission);
   const overall = tasks.length === 0 ? 0 :
     tasks.reduce((sum, t) => sum + t.percent_complete * t.weight, 0) /
     tasks.reduce((sum, t) => sum + t.weight, 0);
@@ -178,6 +181,12 @@ export default function PaperDetail() {
                 </View>
               ))}
             </View>
+
+            <SubmissionTrackerCard
+              paper={livePaper}
+              onSetStatus={(st, note) => setJournalStatus(paper.id, st, note)}
+              onRecord={(input) => recordSubmission(paper.id, input)}
+            />
 
             <View style={[s.metricsCard, { marginTop: theme.spacing.md }]}>
               <View style={s.abstractHead}>
@@ -453,6 +462,207 @@ function ReferenceRow({ ref_, index, accent }: { ref_: BibItem; index: number; a
           )}
         </View>
       </View>
+    </View>
+  );
+}
+
+function SubmissionTrackerCard({
+  paper, onSetStatus, onRecord,
+}: {
+  paper: Paper;
+  onSetStatus: (status: JournalStatus, note?: string) => void;
+  onRecord: (input: { submission_id: string; submission_portal?: string; submitted_at?: string }) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [submId, setSubmId] = useState(paper.submission_id ?? "");
+  const [portal, setPortal] = useState(paper.submission_portal ?? "editorial-manager");
+  const [note, setNote] = useState(paper.decision_note ?? "");
+
+  const isPreSubmit = !paper.journal_status && paper.stage !== "submitted" && paper.stage !== "accepted" && paper.stage !== "published" && paper.stage !== "rejected";
+  const status = paper.journal_status;
+  const flowIdx = status ? JOURNAL_FLOW.indexOf(status) : -1;
+  const submittedDate = paper.submitted_at ? new Date(paper.submitted_at) : null;
+  const decisionDate  = paper.decision_at  ? new Date(paper.decision_at)  : null;
+  const daysSinceSubm = submittedDate ? Math.floor((Date.now() - +submittedDate) / 86_400_000) : null;
+  const daysSinceDec  = decisionDate  ? Math.floor((Date.now() - +decisionDate ) / 86_400_000) : null;
+
+  // Quick-pick statuses by category
+  const quickStates: { group: string; states: JournalStatus[] }[] = [
+    { group: "Editorial",   states: ["being_processed", "with_editor", "under_review", "decision_pending"] },
+    { group: "Author side", states: ["sent_back", "incomplete", "revising", "resubmitted"] },
+    { group: "Decision",    states: ["accepted", "revision_requested", "declined"] },
+    { group: "Production",  states: ["in_production", "production_completed", "published"] },
+  ];
+
+  return (
+    <View style={[s.metricsCard, { marginTop: theme.spacing.md, borderColor: status ? "#7c3aed" : theme.colors.border }]}>
+      <View style={s.abstractHead}>
+        <View style={[s.abstractIconBox, { backgroundColor: "#ede9fe" }]}>
+          <Ionicons name="paper-plane-outline" size={16} color="#7c3aed" />
+        </View>
+        <Text style={s.abstractTitle}>Submission tracker</Text>
+        {status && <Badge text={journalStatusLabel[status]} tone="primary" />}
+      </View>
+
+      {isPreSubmit ? (
+        <>
+          <Text style={s.bodyTextMuted}>
+            Not yet submitted to a journal. When the manuscript is ready, click below to record the submission.
+          </Text>
+          <View style={{ height: 8 }} />
+          <Button
+            label={`Submit to ${paper.target_journal}`}
+            onPress={() => setEditing(true)}
+            full
+          />
+          {editing && (
+            <View style={{ marginTop: 10, gap: 8 }}>
+              <Text style={s.formLabel}>Manuscript ID (from portal)</Text>
+              <TextInput
+                value={submId}
+                onChangeText={setSubmId}
+                placeholder="e.g. APEN-D-26-04521"
+                style={s.commentInput}
+                placeholderTextColor={theme.colors.textDim}
+              />
+              <Text style={s.formLabel}>Portal</Text>
+              <View style={{ flexDirection: "row", gap: 6 }}>
+                {["editorial-manager", "snapp", "scholarone"].map((p) => (
+                  <Pressable
+                    key={p}
+                    onPress={() => setPortal(p)}
+                    style={[
+                      { paddingHorizontal: 10, paddingVertical: 6, borderRadius: theme.radius.full, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: portal === p ? "#7c3aed" : theme.colors.surface },
+                    ]}
+                  >
+                    <Text style={{ ...theme.font.label, color: portal === p ? "#fff" : theme.colors.textMuted, fontWeight: "600" }}>{p}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                <View style={{ flex: 1 }}><Button label="Cancel" variant="ghost" onPress={() => setEditing(false)} full /></View>
+                <View style={{ flex: 1 }}><Button label="Record submission" onPress={() => { onRecord({ submission_id: submId.trim() || "TBD", submission_portal: portal }); setEditing(false); }} full /></View>
+              </View>
+            </View>
+          )}
+        </>
+      ) : (
+        <>
+          {/* Submission metadata */}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 6 }}>
+            {paper.submission_id && (
+              <View style={s.subMetaCell}>
+                <Text style={s.subMetaLabel}>Manuscript ID</Text>
+                <Text style={s.subMetaValue}>{paper.submission_id}</Text>
+              </View>
+            )}
+            {paper.submission_portal && (
+              <View style={s.subMetaCell}>
+                <Text style={s.subMetaLabel}>Portal</Text>
+                <Text style={s.subMetaValue}>{paper.submission_portal}</Text>
+              </View>
+            )}
+            {submittedDate && (
+              <View style={s.subMetaCell}>
+                <Text style={s.subMetaLabel}>Submitted</Text>
+                <Text style={s.subMetaValue}>{submittedDate.toLocaleDateString()} <Text style={s.subMetaSub}>({daysSinceSubm}d ago)</Text></Text>
+              </View>
+            )}
+            {decisionDate && (
+              <View style={s.subMetaCell}>
+                <Text style={s.subMetaLabel}>Last decision</Text>
+                <Text style={s.subMetaValue}>{decisionDate.toLocaleDateString()} <Text style={s.subMetaSub}>({daysSinceDec}d ago)</Text></Text>
+              </View>
+            )}
+          </View>
+
+          {paper.decision_note && (
+            <View style={s.decisionNote}>
+              <Ionicons name="chatbox-ellipses-outline" size={12} color="#7c3aed" />
+              <Text style={s.decisionNoteText}>{paper.decision_note}</Text>
+            </View>
+          )}
+
+          {/* Journey */}
+          <View style={s.journeyWrap}>
+            <Text style={s.formLabel}>Submission journey</Text>
+            <View style={s.journeyTrack}>
+              {JOURNAL_FLOW.map((st, i) => {
+                const past = flowIdx > i;
+                const cur = flowIdx === i;
+                return (
+                  <View key={st} style={s.journeyStep}>
+                    <View style={[
+                      s.journeyDot,
+                      past && { backgroundColor: theme.colors.success },
+                      cur && { backgroundColor: "#7c3aed", borderColor: "#ede9fe", borderWidth: 3 },
+                      !past && !cur && { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderWidth: 1.5 },
+                    ]}>
+                      {past && <Ionicons name="checkmark" size={9} color="#fff" />}
+                    </View>
+                    <Text style={[
+                      s.journeyLabel,
+                      cur && { color: "#7c3aed", fontWeight: "700" },
+                    ]} numberOfLines={2}>{journalStatusLabel[st]}</Text>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* Quick set buttons */}
+          <Pressable onPress={() => setExpanded((v) => !v)} style={s.expandRow}>
+            <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={14} color="#7c3aed" />
+            <Text style={s.expandText}>{expanded ? "Hide" : "Update status"}</Text>
+          </Pressable>
+
+          {expanded && (
+            <View style={{ marginTop: 6, gap: 8 }}>
+              {quickStates.map((g) => (
+                <View key={g.group}>
+                  <Text style={s.subMetaLabel}>{g.group}</Text>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 4 }}>
+                    {g.states.map((st) => (
+                      <Pressable
+                        key={st}
+                        onPress={() => onSetStatus(st)}
+                        style={[
+                          s.quickStateBtn,
+                          status === st && { backgroundColor: "#7c3aed", borderColor: "#7c3aed" },
+                        ]}
+                      >
+                        <Text style={[s.quickStateText, status === st && { color: "#fff" }]}>
+                          {journalStatusLabel[st]}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              ))}
+
+              <View style={{ marginTop: 6 }}>
+                <Text style={s.subMetaLabel}>Decision note (optional)</Text>
+                <TextInput
+                  value={note}
+                  onChangeText={setNote}
+                  placeholder="e.g. Reviewer 2 asked for sensitivity analysis"
+                  multiline
+                  style={[s.commentInput, { minHeight: 50, marginTop: 4 }]}
+                  placeholderTextColor={theme.colors.textDim}
+                />
+                <View style={{ height: 6 }} />
+                <Button
+                  label="Save note with current status"
+                  variant="ghost"
+                  onPress={() => status && onSetStatus(status, note)}
+                  disabled={!status || !note.trim()}
+                />
+              </View>
+            </View>
+          )}
+        </>
+      )}
     </View>
   );
 }
@@ -1174,6 +1384,23 @@ const s = StyleSheet.create({
   metricFooterRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   metricFooterLabel: { ...theme.font.small, color: theme.colors.textMuted, flex: 1 },
   metricFooterValue: { ...theme.font.small, color: theme.colors.text, fontWeight: "600" },
+
+  // ── Submission tracker ──────────────────────────
+  subMetaCell: { minWidth: 120, paddingVertical: 4 },
+  subMetaLabel: { ...theme.font.small, fontSize: 9, fontWeight: "700", color: theme.colors.textMuted, textTransform: "uppercase", letterSpacing: 0.5 },
+  subMetaValue: { ...theme.font.body, color: theme.colors.text, fontWeight: "600", marginTop: 2 },
+  subMetaSub: { ...theme.font.small, color: theme.colors.textMuted, fontWeight: "400" },
+  decisionNote: { flexDirection: "row", alignItems: "flex-start", gap: 6, marginTop: 10, padding: 10, backgroundColor: "#ede9fe", borderRadius: theme.radius.md, borderLeftWidth: 3, borderLeftColor: "#7c3aed" },
+  decisionNoteText: { ...theme.font.small, color: theme.colors.text, flex: 1, lineHeight: 18 },
+  journeyWrap: { marginTop: 14 },
+  journeyTrack: { flexDirection: "row", marginTop: 8, gap: 0 },
+  journeyStep: { flex: 1, alignItems: "center", gap: 4 },
+  journeyDot: { width: 16, height: 16, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  journeyLabel: { ...theme.font.small, fontSize: 9, color: theme.colors.textMuted, textAlign: "center", lineHeight: 11 },
+  expandRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 12, paddingVertical: 6 },
+  expandText: { ...theme.font.label, color: "#7c3aed", fontWeight: "700" },
+  quickStateBtn: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: theme.radius.full, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
+  quickStateText: { ...theme.font.small, color: theme.colors.text, fontWeight: "600", fontSize: 11 },
 
   comment: { paddingVertical: 10, borderTopWidth: 1, borderTopColor: theme.colors.border },
   commentInput: { borderWidth: 1, borderColor: theme.colors.border, borderRadius: theme.radius.md, padding: 10, minHeight: 70, color: theme.colors.text },

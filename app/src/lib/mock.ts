@@ -58,11 +58,77 @@ export type PaperSection = {
   source?: string;     // e.g. citation note "H. Ding et al."
 };
 
+// Journal-side workflow once the manuscript is submitted (mirrors Elsevier
+// Editorial Manager / Springer Snapp folder names so the EIC can mirror the
+// portal's status into the app and track turnaround.).
+export type JournalStatus =
+  | "submitted_initial"        // Submit New Manuscript clicked / file uploaded
+  | "waiting_author_approval"  // PDF generated, author needs to approve before EIC release
+  | "incomplete"               // missing files; portal sent back to author
+  | "sent_back"                // editor sent back for fixes
+  | "being_processed"          // editor assignment in progress
+  | "with_editor"              // editor handling, has not yet sent to reviewers
+  | "under_review"             // out with peer reviewers
+  | "decision_pending"         // reviews are in, editor deciding
+  | "revision_requested"       // major / minor revision required
+  | "revising"                 // authors are revising
+  | "resubmitted"              // revised manuscript uploaded back to portal
+  | "accepted"                 // paper accepted
+  | "in_production"            // typesetting / proofs / DOI minting
+  | "production_completed"     // production finished, awaiting issue assignment
+  | "published"                // live with DOI
+  | "declined"                 // rejected by editor or after review
+  | "withdrawn";               // author withdrew
+
+export const journalStatusLabel: Record<JournalStatus, string> = {
+  submitted_initial:       "Submitted",
+  waiting_author_approval: "Waiting for author's approval",
+  incomplete:              "Incomplete submission",
+  sent_back:               "Sent back to author",
+  being_processed:         "Being processed",
+  with_editor:             "With editor",
+  under_review:            "Under peer review",
+  decision_pending:        "Decision pending",
+  revision_requested:      "Revision requested",
+  revising:                "Revising (in-house)",
+  resubmitted:             "Resubmitted",
+  accepted:                "Accepted",
+  in_production:           "In production",
+  production_completed:    "Production completed",
+  published:               "Published",
+  declined:                "Declined",
+  withdrawn:               "Withdrawn",
+};
+
+// Forward / happy-path order used by the Submission Tracker UI.
+export const JOURNAL_FLOW: JournalStatus[] = [
+  "submitted_initial",
+  "waiting_author_approval",
+  "being_processed",
+  "with_editor",
+  "under_review",
+  "decision_pending",
+  "revision_requested",
+  "revising",
+  "resubmitted",
+  "accepted",
+  "in_production",
+  "production_completed",
+  "published",
+];
+
 export type Paper      = {
   id: string; code: string; title: string; lead_university: string;
   publisher_code: "elsevier" | "springer" | "mdpi" | "wiley";
   target_journal: string;
   stage: "outline" | "draft" | "review" | "revise" | "final" | "submitted" | "accepted" | "published" | "rejected";
+  // Journal-portal tracking. Only meaningful once stage === 'submitted' and after.
+  journal_status?: JournalStatus;
+  submission_id?: string;            // Editorial Manager / Snapp manuscript ID
+  submission_portal?: string;        // 'editorial-manager' | 'snapp' | etc.
+  submitted_at?: string;             // ISO date the manuscript first hit the portal
+  decision_at?: string;              // ISO date of latest editor decision
+  decision_note?: string;            // free-text from editor (major revision etc.)
   github_repo_url?: string;
   abstract: string;
   keywords: string[];
@@ -195,6 +261,10 @@ export const papers: Paper[] = [
     github_repo_url: "https://github.com/lawi/paper-01-chlorine",
     abstract: "Investigates corrosion mechanisms in MSW combustion and evaluates Inconel cladding strategies under high-Cl flue gas environments.",
     keywords: ["chlorine corrosion", "WTE boiler", "Inconel 625", "MSW"],
+    journal_status: "under_review",
+    submission_id: "FUEL-D-26-00148",
+    submission_portal: "editorial-manager",
+    submitted_at: "2026-03-12T09:00:00Z",
     authors: [
       { user_id: "me", project_role: "lead",       order: 1, is_corresponding: true },
       { user_id: "u1", project_role: "advisor",    order: 2 },
@@ -251,6 +321,12 @@ export const papers: Paper[] = [
     stage: "review",
     abstract: "Pilot-scale evaluation of leachate co-digestion with food waste; reports CH4 yield, VFA dynamics, and inhibitor thresholds.",
     keywords: ["biogas", "anaerobic digestion", "landfill leachate"],
+    journal_status: "decision_pending",
+    submission_id: "BITE-D-26-00742",
+    submission_portal: "editorial-manager",
+    submitted_at: "2026-02-20T08:30:00Z",
+    decision_at: "2026-04-25T11:00:00Z",
+    decision_note: "Reviewer 2 requests additional VFA data; awaiting editor's decision.",
     authors: [
       { user_id: "me", project_role: "lead",    order: 1, is_corresponding: true },
       { user_id: "u4", project_role: "advisor", order: 2 },
@@ -331,6 +407,10 @@ export const papers: Paper[] = [
     github_repo_url: "https://github.com/lawi/paper-11-ai-combustion",
     abstract: "Reinforcement-learning controller for primary/secondary air ratio, demonstrating 3.2% efficiency gain in 18-MW plant.",
     keywords: ["reinforcement learning", "combustion control", "biomass"],
+    journal_status: "with_editor",
+    submission_id: "APEN-D-26-04521",
+    submission_portal: "editorial-manager",
+    submitted_at: "2026-04-22T14:00:00Z",
     authors: [
       { user_id: "me", project_role: "lead",    order: 1, is_corresponding: true },
       { user_id: "u1", project_role: "advisor", order: 2 },

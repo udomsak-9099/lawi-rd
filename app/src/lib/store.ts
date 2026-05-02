@@ -40,6 +40,8 @@ type Actions = {
   addPaper: (input: Omit<Paper, "id" | "code"> & { code?: string }) => Paper;
   updatePaper: (id: string, patch: Partial<Paper>) => void;
   setPaperStage: (id: string, stage: Paper["stage"]) => void;
+  setJournalStatus: (id: string, status: import("./mock").JournalStatus, note?: string) => void;
+  recordSubmission: (id: string, input: { submission_id: string; submission_portal?: string; submitted_at?: string }) => void;
   deletePaper: (id: string) => void;
 
   // ── Books ─────────────────────────────────────────────────────
@@ -112,7 +114,49 @@ export const useDataStore = create<State & Actions>()(
         papers: s.papers.map((p) => p.id === id ? { ...p, ...patch, updated_at: new Date().toISOString() } : p),
       })),
       setPaperStage: (id, stage) => set((s) => ({
-        papers: s.papers.map((p) => p.id === id ? { ...p, stage, updated_at: new Date().toISOString() } : p),
+        papers: s.papers.map((p) => {
+          if (p.id !== id) return p;
+          // When advancing to 'submitted', auto-seed journal_status so the
+          // submission tracker is meaningful right away.
+          const nextJournal: Partial<Paper> =
+            stage === "submitted" && !p.journal_status
+              ? { journal_status: "submitted_initial", submitted_at: p.submitted_at ?? new Date().toISOString() }
+              : {};
+          return { ...p, stage, ...nextJournal, updated_at: new Date().toISOString() };
+        }),
+      })),
+      setJournalStatus: (id, status, note) => set((s) => ({
+        papers: s.papers.map((p) => {
+          if (p.id !== id) return p;
+          // Terminal statuses also flip the high-level stage so dashboards stay correct.
+          let stage: Paper["stage"] = p.stage;
+          if (status === "accepted") stage = "accepted";
+          else if (status === "published") stage = "published";
+          else if (status === "declined") stage = "rejected";
+          // Transition to / from 'submitted' bucket when status implies an active submission
+          else if (
+            status === "submitted_initial" || status === "with_editor" ||
+            status === "under_review" || status === "decision_pending" ||
+            status === "in_production"
+          ) stage = "submitted";
+          return {
+            ...p,
+            journal_status: status,
+            decision_note: note ?? p.decision_note,
+            decision_at: ["revision_requested", "accepted", "declined", "decision_pending"].includes(status)
+              ? new Date().toISOString() : p.decision_at,
+            stage,
+            updated_at: new Date().toISOString(),
+          };
+        }),
+      })),
+      recordSubmission: (id, input) => set((s) => ({
+        papers: s.papers.map((p) => p.id === id
+          ? { ...p, ...input, submitted_at: input.submitted_at ?? new Date().toISOString(),
+              journal_status: p.journal_status ?? "submitted_initial",
+              stage: p.stage === "final" ? "submitted" : p.stage,
+              updated_at: new Date().toISOString() }
+          : p),
       })),
       deletePaper: (id) => set((s) => ({
         papers: s.papers.filter((p) => p.id !== id),
@@ -171,7 +215,7 @@ export const useDataStore = create<State & Actions>()(
       resetDemoData: () => set({ ...initialState }),
     }),
     {
-      name: "lawi-rd-data-v1",
+      name: "lawi-rd-data-v2",
       storage: createJSONStorage(() => {
         if (typeof window !== "undefined" && window.localStorage) return window.localStorage;
         // RN: AsyncStorage would go here once we ship native; for the web preview

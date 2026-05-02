@@ -63,6 +63,38 @@ export function eicAlerts(): Alert[] {
     }
   }
 
+  // Submissions in journal review for too long (per Editorial Manager journey)
+  // Average peer review for Q1 energy journals ≈ 6-10 weeks; flag at > 56 days.
+  for (const p of papers) {
+    if (!p.journal_status || !p.submitted_at) continue;
+    const reviewDays = daysSince(p.submitted_at);
+    const isActive = ["with_editor", "under_review", "decision_pending", "being_processed"].includes(p.journal_status);
+    if (isActive && reviewDays > 56) {
+      out.push({
+        id: `subm-stuck-${p.id}`,
+        level: reviewDays > 90 ? "danger" : "warning",
+        icon: "paper-plane-outline",
+        title: `${p.code} at journal for ${reviewDays}d`,
+        detail: `${p.target_journal} · ${p.journal_status.replace(/_/g, " ")} — consider chasing the editor`,
+        href: `/(app)/papers/${p.id}`,
+      });
+    }
+    // Decision sitting unanswered
+    if (p.journal_status === "revision_requested" && p.decision_at) {
+      const since = daysSince(p.decision_at);
+      if (since > 14) {
+        out.push({
+          id: `rev-pending-${p.id}`,
+          level: since > 30 ? "danger" : "warning",
+          icon: "create-outline",
+          title: `${p.code} revision due`,
+          detail: `${since} days since the editor asked for a revision`,
+          href: `/(app)/papers/${p.id}`,
+        });
+      }
+    }
+  }
+
   // Unresolved comments
   const unresolved = comments.filter((c) => !c.resolved);
   if (unresolved.length > 0) {
