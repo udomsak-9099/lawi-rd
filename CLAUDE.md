@@ -81,6 +81,46 @@ See [docs/roadmap.md](docs/roadmap.md). Summary:
 4. **Phase 4 — MATLAB (4–6 weeks):** MATLAB worker, job queue, result streaming, .slx upload.
 5. **Phase 5 — Scale & Extras (ongoing):** SAML SSO per university, Gantt, grants, IRB, ORCID, Zenodo DOI, Slack notify.
 
+## Live data layer (current)
+
+The frontend currently runs **fully client-side** with persistent storage:
+
+- `src/lib/store.ts` — Zustand store with `persist` middleware writing to
+  `localStorage` (`lawi-rd-data-v1`). Hydrated on first load from the static
+  mock arrays in `src/lib/mock.ts`.
+- All mutations (post comment, resolve comment, advance/revert paper stage,
+  add/edit/delete task, set task progress, attach/detach citations,
+  add bib_item) go through actions on this store.
+- `Profile → Demo data → Reset demo data` button (or `window.__lawiResetData()`
+  in DevTools) wipes localStorage and reseeds from mock.
+
+This means edits **persist across refreshes** in a single browser, but they
+are not shared across devices. That's the next milestone.
+
+## Migration to Supabase backend
+
+When ready to go multi-user, the swap is mechanical:
+
+1. **Provision** — `supabase init`, `supabase link --project-ref <ref>`,
+   then `supabase db push` to apply migrations 0001..0007 (already in
+   `db/migrations/`).
+2. **Bootstrap** — `uv run scripts/bootstrap_papers.py --papers-root ../01_Papers`
+   then load the resulting `0099_seed_papers.sql`.
+3. **Replace store mutations with Supabase calls** — each action in
+   `src/lib/store.ts` becomes
+   `await supabase.from('papers').update({ stage }).eq('id', id);`
+   (plus optimistic local update for snappy UX). The store keeps its
+   shape so the rest of the app continues to read via the same selectors.
+4. **Replace static seed reads** — `usePapers()` etc. become Supabase
+   subscriptions: `useEffect(() => supabase.channel('papers').on(...).subscribe(), []);`
+5. **Auth** — restore the `createClient` block in `src/lib/supabase.ts`,
+   re-enable the redirect in `app/index.tsx` if logged out, swap the
+   persona switcher for Supabase Auth.
+
+The existing UI (Dashboard, Org Chart, Schedule, Paper detail, Book detail)
+needs no changes once selectors return the same `Paper[]`/`Book[]`/`Task[]`
+shapes from Supabase.
+
 ## How to invoke Claude on this project
 
 When working on LAWI R&D:

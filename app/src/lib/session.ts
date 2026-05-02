@@ -3,7 +3,8 @@
 // Used so we can demo permission rules in the frontend mock without a backend.
 
 import { create } from "zustand";
-import { users, papers, books, programmes, type User, type Paper, type Book } from "./mock";
+import { users, programmes, type User, type Paper, type Book } from "./mock";
+import { useDataStore } from "./store";
 
 type SessionState = {
   userId: string;
@@ -40,8 +41,8 @@ export const canSeeBook = (user: User, book: Book) =>
   book.editor_ids.includes(user.id) ||
   book.contributor_ids.includes(user.id);
 
-export const visiblePapers = (user: User) => papers.filter((p) => canSeePaper(user, p));
-export const visibleBooks  = (user: User) => books.filter((b) => canSeeBook(user, b));
+export const visiblePapers = (user: User) => useDataStore.getState().papers.filter((p) => canSeePaper(user, p));
+export const visibleBooks  = (user: User) => useDataStore.getState().books.filter((b) => canSeeBook(user, b));
 
 export const visibleProgrammes = (user: User) => {
   if (isEic(user)) return programmes;

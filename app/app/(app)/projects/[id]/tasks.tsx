@@ -3,17 +3,44 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-
 import { useLocalSearchParams, router } from "expo-router";
 import { safeBack } from "@/lib/nav";
 import { Ionicons } from "@expo/vector-icons";
-import { tasksForProject, userById } from "@/lib/mock";
+import { userById } from "@/lib/mock";
+import { useDataStore } from "@/lib/store";
 import { Avatar, Badge, Button, Card, ProgressBar, SectionHeader } from "@/components/ui";
 import { theme } from "@/lib/theme";
 import { pertExpected, pertVariance } from "@/lib/cpm";
 
 export default function TasksScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const tasks = id ? tasksForProject(id) : [];
+  const allTasks = useDataStore((s) => s.tasks);
+  const setTaskProgress = useDataStore((s) => s.setTaskProgress);
+  const addTask = useDataStore((s) => s.addTask);
+  const deleteTask = useDataStore((s) => s.deleteTask);
+  const tasks = id ? allTasks.filter((t) => t.project_id === id) : [];
+
   const [showAdd, setShowAdd] = useState(false);
   const [name, setName] = useState("");
   const [o, setO] = useState(""); const [m, setM] = useState(""); const [p, setP] = useState("");
+  const [days, setDays] = useState("14");
+
+  const handleAdd = () => {
+    const oo = +o || 1, mm = +m || 1, pp = +p || 1;
+    const dur = pertExpected(oo, mm, pp);
+    const start = new Date();
+    const end = new Date(+start + Math.ceil(dur) * 86_400_000);
+    addTask({
+      project_id: id!,
+      name: name.trim(),
+      planned_start: start.toISOString().slice(0, 10),
+      planned_end: end.toISOString().slice(0, 10),
+      optimistic_days: oo,
+      most_likely_days: mm,
+      pessimistic_days: pp,
+      percent_complete: 0,
+      weight: 1,
+      preds: [],
+    });
+    setShowAdd(false); setName(""); setO(""); setM(""); setP("");
+  };
 
   return (
     <ScrollView style={s.container} contentContainerStyle={{ paddingBottom: 32 }}>
@@ -53,7 +80,7 @@ export default function TasksScreen() {
               </Text>
             ) : null}
             <View style={{ height: 8 }} />
-            <Button label="Add task (mock)" onPress={() => { setShowAdd(false); setName(""); setO(""); setM(""); setP(""); }} disabled={!name.trim()} />
+            <Button label="Add task" onPress={handleAdd} disabled={!name.trim() || !o || !m || !p} />
           </Card>
         )}
 
@@ -70,6 +97,9 @@ export default function TasksScreen() {
                   </Text>
                 </View>
                 {a && <Avatar name={a.full_name} color={a.avatar_color} size={28} />}
+                <Pressable onPress={() => deleteTask(t.id)} style={s.deleteBtn}>
+                  <Ionicons name="trash-outline" size={14} color={theme.colors.danger} />
+                </Pressable>
               </View>
               <View style={{ marginTop: 8, flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <View style={{ flex: 1 }}>
@@ -78,9 +108,36 @@ export default function TasksScreen() {
                 <Text style={s.pct}>{t.percent_complete}%</Text>
                 {t.preds.length > 0 && <Badge text={`${t.preds.length} dep`} tone="primary" />}
               </View>
+
+              {/* Quick progress controls */}
+              <View style={s.quickRow}>
+                <Pressable onPress={() => setTaskProgress(t.id, Math.max(0, t.percent_complete - 25))} style={s.quickBtn}>
+                  <Ionicons name="remove" size={12} color={theme.colors.text} />
+                  <Text style={s.quickBtnText}>−25%</Text>
+                </Pressable>
+                {[0, 25, 50, 75, 100].map((v) => (
+                  <Pressable
+                    key={v}
+                    onPress={() => setTaskProgress(t.id, v)}
+                    style={[s.quickBtn, t.percent_complete === v && { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary }]}
+                  >
+                    <Text style={[s.quickBtnText, t.percent_complete === v && { color: "#fff" }]}>{v}%</Text>
+                  </Pressable>
+                ))}
+                <Pressable onPress={() => setTaskProgress(t.id, Math.min(100, t.percent_complete + 25))} style={s.quickBtn}>
+                  <Ionicons name="add" size={12} color={theme.colors.text} />
+                  <Text style={s.quickBtnText}>+25%</Text>
+                </Pressable>
+              </View>
             </Card>
           );
         })}
+
+        {tasks.length === 0 && (
+          <Card>
+            <Text style={s.taskMeta}>No tasks yet. Click + Add task to create one.</Text>
+          </Card>
+        )}
       </View>
     </ScrollView>
   );
@@ -101,4 +158,8 @@ const s = StyleSheet.create({
   taskName: { ...theme.font.body, fontWeight: "600", color: theme.colors.text },
   taskMeta: { ...theme.font.small, color: theme.colors.textMuted, marginTop: 2 },
   pct: { ...theme.font.label, fontWeight: "600", width: 40, textAlign: "right", color: theme.colors.text },
+  deleteBtn: { padding: 6, borderRadius: theme.radius.sm },
+  quickRow: { flexDirection: "row", gap: 4, marginTop: 10, flexWrap: "wrap" },
+  quickBtn: { flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: 8, paddingVertical: 4, borderRadius: theme.radius.sm, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
+  quickBtnText: { ...theme.font.small, color: theme.colors.text, fontWeight: "600", fontSize: 11 },
 });

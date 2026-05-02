@@ -1,10 +1,16 @@
 // EIC operations data: things the dashboard surfaces — alerts, programme
-// health, aging, workload — derived from mock data so the dashboard reads
-// like a morning stand-up for the editor-in-chief.
+// health, aging, workload — derived from live store data so the dashboard
+// reads like a morning stand-up for the editor-in-chief.
 import {
-  papers, books, comments, tasks, users, programmes, userById,
-  type Paper, type Book, type User, type Programme,
+  users, programmes, userById,
+  type Paper, type Book, type Task, type Comment, type User, type Programme,
 } from "./mock";
+import { useDataStore } from "./store";
+
+const liveData = () => {
+  const s = useDataStore.getState();
+  return { papers: s.papers, books: s.books, comments: s.comments, tasks: s.tasks };
+};
 
 const DAY = 86_400_000;
 
@@ -37,6 +43,7 @@ const STAGE_AGE_LIMIT: Record<string, number> = {
 };
 
 export function eicAlerts(): Alert[] {
+  const { papers, books, comments, tasks } = liveData();
   const out: Alert[] = [];
 
   // Papers stuck in current stage
@@ -141,6 +148,7 @@ export type ProgrammeHealth = {
 };
 
 export function programmeHealth(): ProgrammeHealth[] {
+  const { papers, books, tasks } = liveData();
   return programmes.map((p) => {
     const ps = papers.filter((x) => x.project_id === p.id);
     const bs = books.filter((x) => x.project_id === p.id);
@@ -190,6 +198,7 @@ export function programmeHealth(): ProgrammeHealth[] {
 // ───────────────────── Stage aging ────────────────────────────────────────
 
 export function paperStageAging() {
+  const { papers } = liveData();
   const stages = ["outline", "draft", "review", "revise", "final", "submitted"] as const;
   return stages.map((st) => {
     const xs = papers.filter((p) => p.stage === st);
@@ -204,6 +213,7 @@ export function paperStageAging() {
 // ───────────────────── Upcoming submissions ───────────────────────────────
 
 export function upcomingSubmissions() {
+  const { papers, books } = liveData();
   // Map books with target_pubdate (e.g. '2027-Q1') and papers near final stage
   const now = today;
   const items: { id: string; kind: "paper" | "book"; code: string; title: string; when: string; daysOut: number; href: string }[] = [];
@@ -247,6 +257,7 @@ export type TeamLoad = {
 };
 
 export function teamWorkload(): TeamLoad[] {
+  const { papers, books, tasks } = liveData();
   return users.map((u) => {
     const ps = papers.filter((p) => p.authors.some((a) => a.user_id === u.id));
     const bs = books.filter((b) => b.editor_ids.includes(u.id) || b.contributor_ids.includes(u.id));

@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View, Linking } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, Linking } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import {
   bookById, editorsOfBook, contributorsOfBook, chaptersForBook, userById, programmeById,
-  commentsForBook,
 } from "@/lib/mock";
+import { useDataStore } from "@/lib/store";
 import { useCurrentUser, canSeeBook } from "@/lib/session";
 import { safeBack } from "@/lib/nav";
 import { Avatar, Badge, Button, Card, ProgressBar, SectionHeader, StatRow } from "@/components/ui";
@@ -37,7 +37,11 @@ export default function BookDetail() {
   const contributors = contributorsOfBook(book.id);
   const chapters = chaptersForBook(book.id);
   const programme = programmeById(book.project_id);
-  const comments = commentsForBook(book.id);
+  const liveComments = useDataStore((s) => s.comments);
+  const comments = liveComments.filter((c) => c.book_id === book.id);
+  const addComment = useDataStore((s) => s.addComment);
+  const resolveComment = useDataStore((s) => s.resolveComment);
+  const [newComment, setNewComment] = useState("");
 
   const completedCh = chapters.filter((c) => c.status === "complete" || c.status === "final").length;
   const completePct = chapters.length === 0 ? 0 : 100 * (completedCh / chapters.length);
@@ -189,26 +193,55 @@ export default function BookDetail() {
         )}
 
         {tab === "Comments" && (
-          <Card>
-            <Text style={s.h3}>{comments.length} comments</Text>
-            {comments.length === 0 && <Text style={s.bodyTextMuted}>No comments yet.</Text>}
-            {comments.map((c) => {
-              const u = userById(c.author_id);
-              const ch = c.chapter_id ? chapters.find((x) => x.id === c.chapter_id) : null;
-              return (
-                <View key={c.id} style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: theme.colors.border }}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                    {u && <Avatar name={u.full_name} color={u.avatar_color} size={28} />}
-                    <Text style={s.bodyTextBold}>{u?.full_name ?? "User"}</Text>
-                    {ch && <Badge text={`Ch.${ch.number}`} tone="primary" />}
-                    {c.resolved && <Badge text="resolved" />}
-                    <Text style={[s.bodyTextMuted, { marginLeft: "auto" }]}>{new Date(c.created_at).toLocaleDateString()}</Text>
+          <>
+            <Card>
+              <Text style={s.h3}>{comments.length} comments</Text>
+              {comments.length === 0 && <Text style={s.bodyTextMuted}>No comments yet.</Text>}
+              {comments.map((c) => {
+                const u = userById(c.author_id);
+                const ch = c.chapter_id ? chapters.find((x) => x.id === c.chapter_id) : null;
+                return (
+                  <View key={c.id} style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: theme.colors.border }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                      {u && <Avatar name={u.full_name} color={u.avatar_color} size={28} />}
+                      <Text style={s.bodyTextBold}>{u?.full_name ?? "User"}</Text>
+                      {ch && <Badge text={`Ch.${ch.number}`} tone="primary" />}
+                      {c.resolved && <Badge text="resolved" />}
+                      <Text style={[s.bodyTextMuted, { marginLeft: "auto" }]}>{new Date(c.created_at).toLocaleDateString()}</Text>
+                    </View>
+                    <Text style={[s.bodyText, { marginTop: 6, marginLeft: 36 }]}>{c.body}</Text>
+                    <View style={{ flexDirection: "row", gap: 6, marginTop: 6, marginLeft: 36 }}>
+                      <Pressable onPress={() => resolveComment(c.id, !c.resolved)} style={s.commentAction}>
+                        <Ionicons name={c.resolved ? "refresh-outline" : "checkmark-done-outline"} size={12} color={theme.colors.primary} />
+                        <Text style={s.commentActionText}>{c.resolved ? "Reopen" : "Resolve"}</Text>
+                      </Pressable>
+                    </View>
                   </View>
-                  <Text style={[s.bodyText, { marginTop: 6, marginLeft: 36 }]}>{c.body}</Text>
-                </View>
-              );
-            })}
-          </Card>
+                );
+              })}
+            </Card>
+            <Card style={{ marginTop: theme.spacing.md }}>
+              <Text style={s.h3}>Add comment</Text>
+              <TextInput
+                multiline
+                placeholder="Write a comment..."
+                placeholderTextColor={theme.colors.textDim}
+                value={newComment}
+                onChangeText={setNewComment}
+                style={s.commentInput}
+              />
+              <View style={{ height: 8 }} />
+              <Button
+                label="Post comment"
+                onPress={() => {
+                  if (!newComment.trim()) return;
+                  addComment({ book_id: book.id, author_id: me.id, body: newComment.trim() });
+                  setNewComment("");
+                }}
+                disabled={!newComment.trim()}
+              />
+            </Card>
+          </>
         )}
 
         {tab === "GitHub" && (
@@ -287,4 +320,7 @@ const s = StyleSheet.create({
 
   repoBox: { flexDirection: "row", alignItems: "center", gap: 8, padding: 10, backgroundColor: theme.colors.bg, borderRadius: theme.radius.md },
   repoUrl: { ...theme.font.body, fontFamily: "monospace" as any, color: theme.colors.text },
+  commentInput: { borderWidth: 1, borderColor: theme.colors.border, borderRadius: theme.radius.md, padding: 10, minHeight: 70, color: theme.colors.text },
+  commentAction: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 8, paddingVertical: 3, borderRadius: theme.radius.full, borderWidth: 1, borderColor: theme.colors.primary, alignSelf: "flex-start" },
+  commentActionText: { ...theme.font.small, color: theme.colors.primary, fontWeight: "600", fontSize: 11 },
 });

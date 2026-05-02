@@ -4,16 +4,19 @@ import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { users, universityByCode, papers, books } from "@/lib/mock";
 import { useSession, useCurrentUser, isEic, visiblePapers, visibleBooks } from "@/lib/session";
+import { useDataStore } from "@/lib/store";
 import { Avatar, Badge, Button, Card, SectionHeader } from "@/components/ui";
 import { theme } from "@/lib/theme";
 
 export default function ProfileScreen() {
   const me = useCurrentUser();
   const { userId, setUserId } = useSession();
+  const resetDemoData = useDataStore((s) => s.resetDemoData);
   const [zoteroAuto, setZoteroAuto] = useState(true);
   const [mendeleyMirror, setMendeleyMirror] = useState(true);
   const [matlabFallback, setMatlabFallback] = useState(false);
   const [notifyOnComment, setNotifyOnComment] = useState(true);
+  const [resetConfirm, setResetConfirm] = useState(false);
 
   const myPapers = visiblePapers(me);
   const myBooks  = visibleBooks(me);
@@ -145,6 +148,28 @@ export default function ProfileScreen() {
         <RowItem icon="download-outline" label="Export my data (JSON + ZIP)" />
         <View style={{ height: 8 }} />
         <Button label="Sign out" variant="ghost" full />
+      </Card>
+
+      <SectionHeader title="Demo data" />
+      <Card>
+        <Text style={s.viewAsHint}>
+          All edits (comments, stage transitions, task progress, new tasks) are saved to your browser's local storage.
+          Reset to start over with the original mock dataset.
+        </Text>
+        <View style={{ height: 8 }} />
+        {!resetConfirm ? (
+          <Button label="Reset demo data" variant="ghost" onPress={() => setResetConfirm(true)} full />
+        ) : (
+          <View style={{ gap: 6 }}>
+            <Text style={[s.viewAsHint, { color: theme.colors.danger, fontWeight: "600" }]}>
+              This will clear all your edits and reload the original dataset. Continue?
+            </Text>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <View style={{ flex: 1 }}><Button label="Cancel" variant="ghost" onPress={() => setResetConfirm(false)} full /></View>
+              <View style={{ flex: 1 }}><Button label="Yes, reset" variant="danger" onPress={() => { resetDemoData(); setResetConfirm(false); }} full /></View>
+            </View>
+          </View>
+        )}
       </Card>
 
       <Text style={s.footer}>LAWI R&D · v0.1.0 (frontend preview)</Text>

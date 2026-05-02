@@ -5,12 +5,13 @@ import { useLocalSearchParams, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import {
   paperById, authorsOfPaper, paperAuthorsWithRoles, projectRoleLabel,
-  docsForPaper, commentsForPaper, userById,
+  docsForPaper, userById,
   tasksForProject, universityByCode, publisherByCode,
   referencesOfPaper, formatVancouverAuthors,
   type DocumentItem, type PaperSection, type Paper, type BibItem,
   type FlowNode, type FlowDiagram,
 } from "@/lib/mock";
+import { useDataStore } from "@/lib/store";
 import { useCurrentUser, canSeePaper } from "@/lib/session";
 import { safeBack } from "@/lib/nav";
 import { Avatar, Badge, Button, Card, ProgressBar, SectionHeader, StatRow } from "@/components/ui";
@@ -39,12 +40,22 @@ export default function PaperDetail() {
     </View>
   );
 
+  // Live data: store-backed papers / comments / tasks override the static mock
+  // so edits persist in localStorage.
+  const livePapers = useDataStore((s) => s.papers);
+  const liveComments = useDataStore((s) => s.comments);
+  const liveTasks = useDataStore((s) => s.tasks);
+  const livePaper = livePapers.find((p) => p.id === paper.id) ?? paper;
   const auths = authorsOfPaper(paper.id);
   const authorsWithRoles = paperAuthorsWithRoles(paper.id);
   const docs = docsForPaper(paper.id);
-  const comm = commentsForPaper(paper.id);
-  const tasks = tasksForProject(paper.project_id);
+  const comm = liveComments.filter((c) => c.paper_id === paper.id);
+  const tasks = liveTasks.filter((t) => t.project_id === paper.project_id);
   const refs = referencesOfPaper(paper.id);
+
+  const addComment = useDataStore((s) => s.addComment);
+  const resolveComment = useDataStore((s) => s.resolveComment);
+  const setPaperStage = useDataStore((s) => s.setPaperStage);
   const overall = tasks.length === 0 ? 0 :
     tasks.reduce((sum, t) => sum + t.percent_complete * t.weight, 0) /
     tasks.reduce((sum, t) => sum + t.weight, 0);
@@ -62,6 +73,8 @@ export default function PaperDetail() {
             <Text style={s.heroCode}>{paper.code}</Text>
             <View style={s.dotSep} />
             <Badge text={publisherByCode(paper.publisher_code)?.name ?? paper.publisher_code} tone="publisher" />
+            <Badge text={livePaper.stage} tone="stage" />
+            <StageAdvanceButton stage={livePaper.stage} onAdvance={(next) => setPaperStage(paper.id, next)} onRevert={(prev) => setPaperStage(paper.id, prev)} />
           </View>
 
           <Text style={s.heroTitle}>{paper.title}</Text>
@@ -90,7 +103,7 @@ export default function PaperDetail() {
           </View>
 
           {/* Stage pipeline */}
-          <StagePipeline current={paper.stage} />
+          <StagePipeline current={livePaper.stage} />
         </View>
       </View>
 
@@ -249,6 +262,16 @@ export default function PaperDetail() {
                       </Text>
                     </View>
                     <Text style={[s.bodyText, { marginTop: 6, marginLeft: 36 }]}>{c.body}</Text>
+                    <View style={{ flexDirection: "row", gap: 6, marginTop: 6, marginLeft: 36 }}>
+                      <Pressable onPress={() => resolveComment(c.id, !c.resolved)} style={s.commentAction}>
+                        <Ionicons
+                          name={c.resolved ? "refresh-outline" : "checkmark-done-outline"}
+                          size={12}
+                          color={theme.colors.primary}
+                        />
+                        <Text style={s.commentActionText}>{c.resolved ? "Reopen" : "Resolve"}</Text>
+                      </Pressable>
+                    </View>
                   </View>
                 );
               })}
@@ -263,7 +286,15 @@ export default function PaperDetail() {
                 style={s.commentInput}
               />
               <View style={{ height: 8 }} />
-              <Button label="Post" onPress={() => setNewComment("")} disabled={!newComment.trim()} />
+              <Button
+                label="Post comment"
+                onPress={() => {
+                  if (!newComment.trim()) return;
+                  addComment({ paper_id: paper.id, author_id: me.id, body: newComment.trim() });
+                  setNewComment("");
+                }}
+                disabled={!newComment.trim()}
+              />
             </Card>
           </>
         )}
@@ -817,6 +848,39 @@ function SectionCard({ section, index }: { section: PaperSection; index: number 
 }
 
 const STAGE_ORDER: Paper["stage"][] = ["outline", "draft", "review", "revise", "final", "submitted", "published"];
+
+function StageAdvanceButton({
+  stage, onAdvance, onRevert,
+}: { stage: Paper["stage"]; onAdvance: (next: Paper["stage"]) => void; onRevert: (prev: Paper["stage"]) => void }) {
+  const idx = STAGE_ORDER.indexOf(stage);
+  const next = idx >= 0 && idx < STAGE_ORDER.length - 1 ? STAGE_ORDER[idx + 1] : null;
+  const prev = idx > 0 ? STAGE_ORDER[idx - 1] : null;
+  return (
+    <View style={{ flexDirection: "row", gap: 4 }}>
+      {prev && (
+        <Pressable
+          onPress={() => onRevert(prev)}
+          style={({ pressed }) => [
+            { paddingHorizontal: 8, paddingVertical: 3, borderRadius: theme.radius.full, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: pressed ? theme.colors.bg : "transparent", flexDirection: "row", alignItems: "center", gap: 3 },
+          ]}
+        >
+          <Ionicons name="arrow-back" size={11} color={theme.colors.textMuted} />
+          <Text style={{ ...theme.font.small, color: theme.colors.textMuted, fontWeight: "600", fontSize: 10 }}>{prev}</Text>
+        </Pressable>
+      )}
+      {next && (
+        <Pressable
+          onPress={() => onAdvance(next)}
+          style={({ pressed }) => [
+            { paddingHorizontal: 8, paddingVertical: 3, borderRadius: theme.radius.full, backgroundColor: pressed ? "#1d6fe6" : theme.colors.primary, flexDirection: "row", alignItems: "center", gap: 3 },
+          ]}
+        >
+          <Text style={{ color: "#fff", fontWeight: "700", fontSize: 10 }}>→ {next}</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
 function StagePipeline({ current }: { current: Paper["stage"] }) {
   if (current === "rejected" || current === "accepted") {
     return null; // edge cases — could be handled separately
@@ -1113,6 +1177,8 @@ const s = StyleSheet.create({
 
   comment: { paddingVertical: 10, borderTopWidth: 1, borderTopColor: theme.colors.border },
   commentInput: { borderWidth: 1, borderColor: theme.colors.border, borderRadius: theme.radius.md, padding: 10, minHeight: 70, color: theme.colors.text },
+  commentAction: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 8, paddingVertical: 3, borderRadius: theme.radius.full, borderWidth: 1, borderColor: theme.colors.primary },
+  commentActionText: { ...theme.font.small, color: theme.colors.primary, fontWeight: "600", fontSize: 11 },
 
   docHeader: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 6 },
   docHeaderText: { ...theme.font.label, fontWeight: "700", color: theme.colors.text, flex: 1 },
